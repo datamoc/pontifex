@@ -19,6 +19,8 @@ try {
   await page.goto('file://' + path.resolve('dist/standalone.html') + '#debug');
   await page.waitForFunction(() => window.__pontifex);
   const scene = (fn, ...args) => page.evaluate(fn, ...args);
+  // le rendu logiciel tourne � ~14 images/s : Pixi ne voit un d�placement qu'apr�s quelques images, pas apr�s un d�lai fixe
+  const settle = (frames = 20) => scene((n) => new Promise((done) => { const tick = (left) => (left ? requestAnimationFrame(() => tick(left - 1)) : done()); tick(n); }), frames);
   const centerOf = (propertyPath) => scene((p) => {
     const node = p.split(".").reduce((object, key) => object[key], window.__pontifex);
     const g = node.getGlobalPosition();
@@ -31,7 +33,7 @@ try {
 
   await scene(() => { window.__pontifex.loadLevel(0); });
   await page.waitForFunction(() => !window.__pontifex.isTransitioning);
-  await sleep(100);
+  await settle();
   let now = await state();
   assert.deepEqual(now.disabled, { first: true, previous: true, next: true, last: true }, 'niveau 1, aucun autre ouvert : tout est grisé');
   console.log('✔ départ : premier niveau, aucun autre ouvert → boutons grisés');
@@ -43,7 +45,7 @@ try {
   assert.deepEqual(now.disabled, { first: true, previous: true, next: false, last: false });
   await page.mouse.click(...(await centerOf('navButtons.next')));
   await page.waitForFunction(() => !window.__pontifex.isTransitioning);
-  await sleep(100);
+  await settle();
   now = await state();
   assert.equal(now.level, 1);
   assert.deepEqual(now.targets, { first: 0, previous: 0, next: null, last: null });
@@ -51,13 +53,13 @@ try {
 
   await page.mouse.click(...(await centerOf('navButtons.previous')));
   await page.waitForFunction(() => !window.__pontifex.isTransitioning);
-  await sleep(100);
+  await settle();
   assert.equal((await state()).level, 0);
   console.log('✔ précédent revient au niveau 1');
 
   // la liste montre tous les niveaux, les fermés sont grisés
   await page.mouse.click(...(await centerOf('levelPicker.head')));
-  await sleep(200);
+  await settle();
   const rows = await scene(() => window.__pontifex.levelPicker.scroller.content.children.map((row) => ({ disabled: row.disabled })));
   const levelCount = await scene(() => window.__pontifex.levels.length);
   assert.equal(rows.length, levelCount + 1, 'tous les niveaux + « Mes niveaux »');
@@ -69,10 +71,10 @@ try {
   await page.keyboard.press('Escape');
   await scene(() => { const s = window.__pontifex; s.levels.slice(0, s.builtinCount).forEach((level) => s.progress.record(level.id, 3)); s.refreshLevelNav(); });
   await page.mouse.click(...(await centerOf('levelPicker.head')));
-  await sleep(200);
+  await settle();
   await page.mouse.click(...(await centerOf('levelPicker.scroller.content.children.4')));
   await page.waitForFunction(() => !window.__pontifex.isTransitioning);
-  await sleep(100);
+  await settle();
   now = await state();
   assert.equal(now.level, 4, 'le niveau choisi dans la liste est chargé');
   assert.equal(await scene(() => window.__pontifex.levelPicker.model.isOpen), false, 'la liste se referme');
@@ -80,30 +82,30 @@ try {
 
   await page.mouse.click(...(await centerOf('navButtons.last')));
   await page.waitForFunction(() => !window.__pontifex.isTransitioning);
-  await sleep(100);
+  await settle();
   const builtin = await scene(() => window.__pontifex.builtinCount);
   assert.equal((await state()).level, builtin - 1);
   await page.mouse.click(...(await centerOf('navButtons.first')));
   await page.waitForFunction(() => !window.__pontifex.isTransitioning);
-  await sleep(100);
+  await settle();
   assert.equal((await state()).level, 0);
   console.log('✔ dernier puis premier niveau');
 
   // un clic dans le jeu referme la liste ouverte
   await page.mouse.click(...(await centerOf('levelPicker.head')));
-  await sleep(200);
+  await settle();
   assert.equal(await scene(() => window.__pontifex.levelPicker.model.isOpen), true);
   await page.mouse.click(640, 400);
-  await sleep(200);
+  await settle();
   assert.equal(await scene(() => window.__pontifex.levelPicker.model.isOpen), false);
   console.log('✔ un clic hors de la liste la referme');
 
   // « Mes niveaux » ouvre la gestion des niveaux
   await page.mouse.click(...(await centerOf('levelPicker.head')));
-  await sleep(200);
+  await settle();
   await page.mouse.click(...(await centerOf(`levelPicker.scroller.content.children.${builtin}`)));
   await page.waitForFunction(() => !window.__pontifex.isTransitioning);
-  await sleep(100);
+  await settle();
   assert.equal(await scene(() => !window.__pontifex.windows.isEmpty), true, 'la fenêtre de gestion des niveaux s’ouvre');
   console.log('✔ « Mes niveaux » ouvre la gestion (éditer, importer)');
   assert.deepEqual(errors, []);

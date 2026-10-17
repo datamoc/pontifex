@@ -18,7 +18,6 @@ import { deriveLevel, isInsideWorld, isSolid, slug, type LevelSpec } from './lev
 import { ProgressStore, rateAttempt } from './progress.ts';
 import { accessibleIndexes, isLevelUnlocked, navigationTargets, type NavigationTargets } from './level-navigation.ts';
 import type { Window } from '@datamoc/mwg/two-d';
-import { ensureWheelArea } from './scroll-wheel.ts';
 import { buildConfirmWindow, buildLevelsWindow, buildMusicWindow, buildResultWindow } from './dialogs.ts';
 import { CustomLevels, parseLevelFile } from './custom-levels.ts';
 import { LevelEditor } from './editor-ui.ts';
@@ -122,8 +121,6 @@ export class PontifexScene extends Scene2D {
   private barStress = new Bar({ width: 120, height: 10, color: 0x10b981, background: 0x1e293b, max: 1 });
   /** consigne du niveau : défile au-delà de 3 lignes (écrans étroits) */
   private lblHint = this.createHint(600);
-  private hintText = '';
-  private hintWidth = 600;
   private lblToast = new Label({ text: '', size: 15, bold: true, color: 0xfda4af });
   private matButtons = new Map<Tool, Button>();
   private btnDelete!: Button;
@@ -894,19 +891,7 @@ export class PontifexScene extends Scene2D {
     return new ScrollText({ width, maxHeight: 58, label: HINT_STYLE, touch: true });
   }
   private setHint(text: string): void {
-    this.hintText = text;
     this.lblHint.setText(text);
-  }
-  /** ScrollText garde la largeur de sa construction : on le refait quand la fenêtre change de largeur. */
-  private resizeHint(width: number): void {
-    if (width === this.hintWidth) return;
-    this.hintWidth = width;
-    const old = this.lblHint;
-    const index = this.stage.getChildIndex(old);
-    this.lblHint = this.createHint(width);
-    this.lblHint.setText(this.hintText);
-    this.stage.addChildAt(this.lblHint, index);
-    old.destroy({ children: true });
   }
   private setStress(r: number): void {
     const pct = Math.min(100, Math.round(r * 100));
@@ -956,8 +941,9 @@ export class PontifexScene extends Scene2D {
     const pickerRows = Math.max(3, Math.min(MAX_PICKER_ROWS, rowsBelow));
     // la liste tient entre « ‹ » (80 px de décalage) et « › » « » » (84 px), avec 10 px de marge à droite
     const pickerWidth = Math.max(150, Math.min(PICKER_WIDTH, vw - 80 - 84 - 10));
-    if (pickerRows !== this.pickerRows || pickerWidth !== this.pickerWidth) { this.createLevelPicker(pickerRows, pickerWidth); this.refreshLevelNav(); }
-    this.resizeHint(Math.max(160, vw - 20));
+    if (pickerRows !== this.pickerRows) { this.createLevelPicker(pickerRows, pickerWidth); this.refreshLevelNav(); }
+    else if (pickerWidth !== this.pickerWidth) { this.pickerWidth = pickerWidth; this.levelPicker.resize(pickerWidth); this.refreshLevelNav(); }
+    this.lblHint.resize(Math.max(160, vw - 20));
     this.lblHint.position.set(10, this.topH + 6);
     this.topBar.clear().rect(0, 0, vw, this.topH).fill({ color: 0x0f172a, alpha: 0.92 }).rect(0, this.topH - 1, vw, 1).fill(0x1e293b);
     this.botBar.clear().rect(0, oy, vw, h).fill({ color: 0x0f172a, alpha: 0.92 }).rect(0, oy, vw, 1).fill(0x1e293b);
@@ -1005,8 +991,6 @@ export class PontifexScene extends Scene2D {
     this.setButtonIcon(this.btnMusicPause, this.music.paused ? 'music_play' : 'music_pause');
     this.tooltips.update(dt);
     this.lblHint.update(dt);
-    ensureWheelArea(this.levelPicker.scroller, this.levelPicker.viewWidth);
-    ensureWheelArea(this.lblHint.box, this.hintWidth);
     this.time += dt;
     if (this.sim) {
       const sim = this.sim;

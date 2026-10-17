@@ -2,6 +2,24 @@
 
 Format : besoin → ce que MWG offre → contournement → suggestion.
 
+## Suivi après mise à jour vers 0.44.2 (17 octobre 2026)
+
+MWG 0.44.2 (0.44.0 et 0.44.1 n'ont jamais été publiées) répond aux points 51 à 54 le jour même. Pontifex l'adopte (`npm run check` vert) et **supprime ses derniers contournements** :
+
+| Point | Demande | 0.44.2 | Dans Pontifex |
+|---|---|---|---|
+| 51 | molette sans `hitArea` | `ScrollBox` possède sa `hitArea` | **adopté** : `src/scroll-wheel.ts` supprimé, plus d'`ensureWheelArea` dans `src/scene.ts` ni `src/dialogs.ts` ; e2e molette inchangé et vert |
+| 52 | largeurs figées | `DropdownView.resize(width)`, `maxWidth`, `ScrollText.resize(width)` | **adopté** : la consigne se redimensionne (`resizeHint` supprimé) ; la liste des niveaux ne se recrée plus que si le nombre de lignes visibles change (`maxVisibleRows` reste fixé à la construction) |
+| 53 | transition en cours | ignorée par défaut, `queue` / `interrupt` | pas besoin : mes e2e attendent `Game.transitioning` |
+| 54 | ouverture sur la ligne choisie | `Dropdown.setHighlight` ouvre comme documenté | rien à changer |
+
+Pas encore adopté : `Button.setIcon` / `iconSelected` (mon `setButtonIcon` change la texture d'un sprite, sans remplacer l'icône ; `iconSelected` ajouterait aussi l'état « sélectionné » du bouton, que je ne veux pas).
+
+### Observation en les adoptant (0.44.2)
+
+55. **Un clic juste après un changement de niveau n'atteint pas toujours le bouton.** Dans `e2e/levels-nav.mjs` (rendu logiciel, ~14 images/s), un clic sur « dernier niveau » envoyé 100 à 600 ms après le choix d'un niveau dans la liste est perdu : Pixi désigne le monde (`world`, enfant 0 de la scène) comme cible, alors que le bouton est visible, `static`, et que sa `getBounds` contient le point. Le même clic réussi après 20 images. Sans l'appel à `page.screenshot` placé avant, c'est le clic sur une ligne de la liste qui est perdu. Le défaut n'apparaît pas à 0.43.0 avec les mêmes délais. Cause non trouvée ; je n'ai pas vérifié si un joueur à 60 images/s peut le voir.
+    **Contournement dans Pontifex** : `e2e/levels-nav.mjs` attend des images (`settle`, 20 `requestAnimationFrame`) au lieu de délais fixes. → À regarder côté MWG : quelque chose dans la nouvelle `hitArea` de `ScrollBox` ou dans `Game.transition` qui ne se met à jour qu'après plusieurs images.
+
 ## Suivi après mise à jour vers 0.43.0 (17 octobre 2026)
 
 MWG 0.43.0 répond à presque tous les points 35 à 50 ci-dessous, le jour même. Pontifex l'adopte (`npm run check` : 123 tests, 9 e2e) et **supprime ses contournements** :
