@@ -1,6 +1,10 @@
-# Retours sur MWG (`@datamoc/mw_games` 0.36.0) — constat pendant la construction de Pontifex
+# Retours sur MWG — journal de `@datamoc/mw_games` 0.36.0 à `@datamoc/mwg` 0.52.0, pendant la construction de Pontifex
 
-Format : besoin → ce que MWG offre → contournement → suggestion.
+Format : besoin → ce que MWG offre → contournement → suggestion. Les points relevés le 31 octobre sont aussi
+ouverts comme sujets : [mwg#17](https://github.com/datamoc/mwg/issues/17),
+[mwg#18](https://github.com/datamoc/mwg/issues/18),
+[retro-audio#1](https://github.com/datamoc/mwg-retro-audio/issues/1),
+[retro-audio#2](https://github.com/datamoc/mwg-retro-audio/issues/2).
 
 ## Mise à jour vers 0.52.0 et essai de `@datamoc/mwg-retro-audio` 0.6.0 (31 octobre 2026)
 
