@@ -1,6 +1,6 @@
 # Pontifex — constructeur de ponts
 
-Jeu de construction de ponts 2D, fait avec **MWG** (`@datamoc/mwg` **0.39.1**, rendu PixiJS) : un seul
+Jeu de construction de ponts 2D, fait avec **MWG** (`@datamoc/mwg` **0.52.0**, rendu PixiJS) : un seul
 fichier HTML, qui s'ouvre en double-clic, hors ligne. **Tous les graphismes sont des SVG** faits pour le jeu
 (aucun asset externe) : ils sont compilés dans la page, les véhicules sont recomposés depuis les groupes de
 leur dessin (roues qui tournent, capot qui s'ouvre à l'écrasement), voir `assets/README.md`.
@@ -146,7 +146,7 @@ Simulation : départ arrêté, plafond de **50 km/h**, pente prise en compte, gr
 
 ### MWG et poids des assets
 
-Le jeu utilise `@datamoc/mwg` 0.39.1. Le build sélectionne les fichiers avec `assetFiles` :
+Le jeu utilise `@datamoc/mwg` 0.52.0. Le build sélectionne les fichiers avec `assetFiles` :
 les brouillons de `assets/garbage/` et les anciens cycles de marche/vélo ne sont pas embarqués.
 Après `npm run build`, lancer `npm run assets:report` pour produire
 `e2e/out/assets-report.json` (poids brut/gzip/brotli et doublons des assets sélectionnés).

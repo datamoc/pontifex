@@ -2,6 +2,154 @@
 
 Format : besoin → ce que MWG offre → contournement → suggestion.
 
+## Mise à jour vers 0.52.0 et essai de `@datamoc/mwg-retro-audio` 0.6.0 (31 octobre 2026)
+
+`npm install @datamoc/mwg@^0.52.0 --ignore-scripts --no-audit --no-fund` remplace la 0.51.0. Le registre npm
+donne aussi **0.6.0** de `@datamoc/mwg-retro-audio` (publié le jour même, pair `mwg ^0.52.0`), qui avait été
+écarté en 0.4.1 faute de rendu hors fil principal : les moteurs `retro:*` se rendaient sur le fil appelant
+(73 s pour 90 s de MT-32). Cette version lève le blocage et exige exactement la 0.52, aussi a-t-elle été
+installée et essayée.
+
+**MWG 0.52.0** : `npm run check` termine avec un code zéro — TypeScript, 162 tests, build et tous les parcours
+navigateur. Journal : `e2e/out/mwg-052-check.log`. Rien à changer côté Pontifex, aucune rupture.
+
+Ce que les 0.50 à 0.52 apportent, et l'adoption retenue :
+
+| Version | Changement | Dans Pontifex |
+|---|---|---|
+| 0.50.0 | `MidiRenderQueue` : prépare les morceaux à venir à l'heure morte, un worker à la fois, avec pause/annulation | **adopté** : `BackgroundMusic.prepareNext()` rend le morceau suivant dans la file dès que le courant approche de sa fin (`PREPARE_LEAD_S = 15` s restantes), et `next()` consomme la préparation au lieu d'en tirer un autre — le changement se fait sans blanc. Le seuil de 15 s est mesuré : le rendu coûte ~1 s par minute et la file attend l'heure morte (1 s max), et préparer plus tôt coûterait toute la durée du morceau en PCM tenu en mémoire (14 à 161 Mo mesurés pour nos huit morceaux). Si la préparation échoue ou n'est pas prête, `start()` rend à la demande comme avant. |
+| 0.50.0 | `renderMidiToBufferAsync` accepte un `MidiFile` et un `AbortSignal` ; correctif du gain principal | **adopté** : `start()` passe un `AbortController` au rendu et `select()`/`dispose()` appellent `abort()` — un choix rapide de morceau arrête le worker au lieu d'attendre un résultat devenu inutile. Le compteur `this.request` reste comme garde-fou d'état, l'annulation traite le coût. |
+| 0.51.0 | `MidiRenderQueueOptions.idleTimeoutMs` (1000 ms par défaut) | valeur par défaut utilisée telle quelle avec la file adoptée : une page chargée ne peut pas retarder la préparation au-delà d'une seconde |
+| 0.52.0 | `midiFileFromTimedMessages` : messages horodatés en secondes → `MidiFile` | pas d'usage : Pontifex ne compose pas de notes, il rend des `.mid` écrits à la main |
+| 0.52.0 | `registerMidiSynth` accepte le cour de l'engine en texte source | c'est précisément ce que `mwg-retro-audio` 0.6.0 consomme (voir ci-dessous) |
+
+Adoption vérifiée par `npm run check` (journal : `e2e/out/mwg-050-music-check.log`). L'e2e musique avance le
+morceau courant à 4 secondes de sa fin, ce qui déclenche la préparation, puis attend le passage naturel au
+suivant : il compare les compteurs `preparedUsed` et `renderCount` de `BackgroundMusic` et prouve que la
+transition consomme le PCM déjà rendu — pas de second rendu au changement de morceau. Le parcours
+« changements rapides » (`select` enchaînés puis « Sans musique ») vérifie qu'un rendu annulé par
+`AbortSignal` ne laisse aucune erreur à l'écran.
+
+**`@datamoc/mwg-retro-audio` 0.6.0 — installé, écouté, non retenu.** Le paquet fournit 48 moteurs historiques
+(YM2149, SID, NES, OPL, DX7, MT-32, D-50, M1…) et `registerRetroWorkerMidiEngines` enregistre `retro:mt32`,
+`retro:dx7` et `retro:d50` avec leur cour packagé : vérifié sur cette version, les trois cores (15 à 33 Ko de
+texte source autonome) s'enregistrent bien dans la table de mwg et `renderMidiToBufferAsync(midi, { synth: 'retro:mt32' })`
+rend **hors du fil principal** (37,4 s de musique en 0,96 s au lieu des 73 s notées en 0.4.1) ; l'annulation par
+`AbortSignal` fonctionne. Le blocage historique est donc levé.
+
+Rendu comparé des morceaux de Pontifex (script hors dépôt, WAV écoutables dans `e2e/out/compare-audio/`,
+30 s chacun) : le SoundFont `microgm-opt` actuel, puis les trois moteurs rétro.
+
+| Morceau / moteur | RMS | Crête | Clip |
+|---|---|---|---|
+| ancient-mysteries / soundfont | −43,6 dB | −27,7 dB | – |
+| ancient-mysteries / retro:mt32 | −29,0 dB | −13,8 dB | – |
+| ancient-mysteries / retro:dx7 | −22,8 dB | −2,2 dB | – |
+| ancient-mysteries / retro:d50 | −28,2 dB | −12,7 dB | – |
+| gymnopedie-1 / soundfont | −40,9 dB | −25,4 dB | – |
+| gymnopedie-1 / retro:mt32 | −27,7 dB | −8,5 dB | – |
+| gymnopedie-1 / retro:dx7 | −18,0 dB | −0,0 dB | 0,02 % |
+| gymnopedie-1 / retro:d50 | −22,1 dB | −5,3 dB | – |
+
+Deux raisons de ne pas retenir ces moteurs pour la musique de fond :
+
+- **Timbre** : le SoundFont joue des instruments échantillonnés (piano, cordes, orchestre), qui sont ceux que
+  les huit morceaux — Satie, Thaïs, Mozart, Lully, Beethoven — emploient. Les moteurs rétro modélisent des
+  synthétiseurs 1987-1989 sans leurs ROM : un DX7 sans banque SysEx ne joue qu'un patch porteur simple
+  (d'où le RMS élevé et le spectre plat mesuré), et MT-32/D-50 donnent une coloration LA d'époque. C'est un
+  autre univers sonore, pas une amélioration de la même musique.
+- **Poids et temps** : chaque moteur embarque 15 à 33 Ko de cour worker dans la page, et un rendu complet de
+  Beethoven 7 (439 s) coûterait ~30 s de worker au lieu de ~1 s pour le SoundFont.
+
+Le paquet reste installé et compatible (aucun poids tant qu'il n'est pas importé) ; il redeviendrait pertinent
+si Pontifex ajoutait de la musique volontairement rétro (un niveau bonus chiptune, un bande-son SID/OPL) ou des
+bruitages pilotés par puce (`retroSfxBackend`). En l'état, la chaîne SoundFont de MWG reste la bonne.
+
+Points relevés en branchant ces versions, même format que les sections plus bas (besoin → ce que MWG offre →
+contournement dans Pontifex → suggestion) :
+
+57. **`RenderedMidi` ne dit pas où commence la première note.** Besoin : lancer un morceau sans laisser jouer les
+    mesures de réglages d'instruments que certains MIDI placent en tête (`Meditation.mid` : 3,7 s, d'où l'assertion
+    « sans silence initial » dans `e2e/music.mjs`). Ce que MWG offre : le rendu parcourt déjà tous les événements
+    pour poser les notes, et `MusicPlayer.play({ pos })` attend précisément ce nombre. Contournement dans Pontifex :
+    `scheduleMidi(parseMidi(midi))` sur le fil principal pour chercher la première note à gain non nul
+    (`src/music.ts`), soit une re-analyse complète du fichier à chaque rendu — deux quand un morceau est préparé puis
+    consommé. → Suggestion : exposer `firstNoteTime` sur `RenderedMidi` (et au passage le silence de queue), ou une
+    option `trimLead` qui rend à partir de la première note.
+58. **`MidiRenderQueue` ne renseigne ni sur ce qu'elle tient ni sur son poids.** Besoin : décider combien de morceaux
+    préparer sans faire exploser la mémoire du jeu. Mesuré sur nos huit morceaux rendus en `Float32` stéréo à 48 kHz :
+    de 14 Mo (`ancient-mysteries`) à 161 Mo (`beethoven-7-2`). Ce que MWG offre : `prepare`, `pause`, `resume`,
+    `dispose`, et une documentation claire (« the queue keeps no PCM cache ») qui reporte tout le stockage sur le jeu.
+    Contournement dans Pontifex : un seul morceau préparé à la fois, déclenché dans les 15 dernières secondes du
+    morceau courant, annulé dès qu'il cesse d'être le suivant. → Suggestion : (a) des compteurs consultables
+    (`pendingCount`, `activeCount`, durée de ce qui est en file) pour que le jeu sache ce qui reste à venir ;
+    (b) une option `maxBytes` avec éviction interne, pour les jeux qui veulent garder plusieurs morceaux prêts sans
+    réécrire ce cache ; (c) de quoi connaître les octets réellement tenus par un `RenderedMidi` plutôt que de les
+    estimer depuis la durée.
+59. **`registerRetroWorkerMidiEngines` échoue sur un `TypeError` muet** (`@datamoc/mwg-retro-audio`). Besoin :
+    enregistrer les moteurs rétro pour qu'ils rendent sur worker. Ce que le paquet offre : une signature
+    `(register, engines, coreSource)` où le jeu doit fournir la table des moteurs et le texte des cores, alors qu'il
+    exporte déjà `retroMidiEngines` et `retroCoreSource`. Ce qui a été observé en omettant `engines` :
+    `TypeError: Cannot convert undefined or null to object`, levé dans `dist/mwg/workerEngines.js:12`
+    (`Object.entries(engines)`), sans nommer l'argument manquant. → Suggestion : rendre `engines` et `coreSource`
+    facultatifs (par défaut `retroMidiEngines` et `retroCoreSource`), et lever une erreur qui nomme l'argument.
+60. **Écrêtage à la sortie d'un moteur rétro, et 23 dB d'écart entre moteurs** (`@datamoc/mwg-retro-audio` et MWG).
+    Mesures sur `gymnopedie-1.mid`, même MIDI et mêmes options, rendu à 44,1 kHz : SoundFont RMS −40,9 dB pour une
+    crête de 0,055 ; `retro:mt32` −27,7 dB / 0,38 ; `retro:d50` −22,1 dB / 0,53 ; `retro:dx7` **−18,0 dB pour une
+    crête de 2,14, avec 0,02 % des échantillons à fond**. Un moteur qui rend hors de [−1, 1] envoie de la saturation
+    au graphe aval (compresseur, `destination`), et un tel écart de niveau oblige le jeu à retoucher son gain à
+    chaque changement de moteur. → Suggestion : plafonner la crête par défaut dans les moteurs (le DX7 sans banque
+    SysEx ne joue qu'un patch à un opérateur, très fort) ou l'annoncer dans la doc, et côté MWG une normalisation au
+    rendu (`targetPeak` ou `targetRms` sur `renderMidiToBuffer`) servirait dès qu'un jeu propose plusieurs moteurs.
+
+## Audit d'utilisation et mise à jour vers 0.49.0 (31 octobre 2026)
+
+Le registre npm donne **0.49.0** comme dernière version. Après confirmation de l'utilisateur,
+`npm install @datamoc/mwg@^0.49.0 --ignore-scripts --no-audit --no-fund` remplace uniquement MWG
+0.47.0 par 0.49.0. Le manifeste, le verrou et le paquet installé sont mis à jour.
+L'archive publiée a été inspectée sans exécuter ses scripts.
+
+- **Types MWL adoptés** : `tools/build-content.ts` appelle `emitTableTypes` avec les colonnes littérales
+  `id` et `sprite`, et produit `src/generated/catalog.ts`. `MaterialId` et `VehicleDef.sprite` en dérivent,
+  au lieu de recopier les identifiants du catalogue dans `src/data.ts`. Les tests vérifient les valeurs
+  générées et la stabilité de la génération ; les données de jeu restent identiques.
+- **Point 56 résolu dans l'API 0.49.0** : `renderMidiToBufferAsync` accepte maintenant
+  `decode: webAudioSampleDecoder()`. Son implémentation appelle toutefois `decodeSoundFont` à chaque rendu,
+  sans cache. Pontifex conserve donc son décodage unique, partagé entre les huit morceaux et réessayé après
+  un échec, pour éviter de redécoder le même SoundFont à chaque changement. Le chemin existant reste compatible.
+- **Autres nouveautés examinées** : les assets typés/paresseux et le système de fichiers virtuel servent
+  les archives et jeux hébergés ; Pontifex livre déjà une page autonome et sélectionne ses assets au build.
+  Ils ne justifient pas une couche supplémentaire ici. `MusicPlayer`, les contrôles UI, les transitions,
+  les squelettes et `XpbdWorld` sont déjà utilisés via les API publiques MWG.
+- **Vérification de la mise à jour** : `npm run check` et `npm run assets:report` ; le README
+  indique maintenant la version utilisée.
+
+Validation sur **MWG 0.49.0** : `npm run check` termine avec un code zéro — contrôle TypeScript,
+124 tests, build et tous les parcours navigateur (construction, mobile, huit morceaux de musique,
+bruitages, navires, infobulles, niveaux, défilement et transitions). Journal local :
+`e2e/out/mwg-049-check.log`. Les données de niveaux et traductions régénérées sont inchangées.
+`npm run assets:report` termine aussi avec un code zéro : 284 assets et une page autonome de
+**1 011 427 octets**, soit +572 octets par rapport au build 0.47.0 (1 010 855 octets).
+Les deux groupes de doublons signalés par le rapport existaient avant la mise à jour.
+
+## Suivi après mise à jour vers 0.47.0 (19 octobre 2026)
+
+Pontifex passe de 0.44.2 à 0.47.0 (`@datamoc/mwg`, le nom est déjà le bon depuis la 0.45.0). `npm run check` est vert :
+123 tests et tous les e2e navigateur. Une seule adaptation était nécessaire, et elle vient d'une rupture annoncée par la 0.46.0.
+
+| Version | Changement de MWG | Dans Pontifex |
+|---|---|---|
+| 0.46.0 | le SoundFont embarqué par le build est un **SoundFont 3 (Opus)** par défaut, et `parseSoundFont` le refuse sans décodage | **adapté** : `src/music.ts` décode le SoundFont une fois (`decodeSoundFont` + `webAudioSampleDecoder`, mis en cache) avant de le donner à `renderMidiToBufferAsync`. Sans cela, `e2e:music` échouait : « SoundFont 3 (compressed samples) needs decoding first » |
+| 0.46.0 | `decodeSoundFont` est idempotent | l'adaptation vaut aussi pour un build qui garderait le SoundFont 2 (`soundFontCodec: false`) |
+| 0.47.0 | `mwg/music` (musique générée), liens de partage, `AudioExport`, `AudioBus.record()`, bascule sur la mesure | pas adopté : aucun besoin aujourd'hui |
+
+56. **`renderMidiToBufferAsync({ soundFontBytes })` ne lit pas le SoundFont par défaut du build.** Le worker de rendu ne peut pas
+    décoder de l'Opus (pas de `AudioContext`), donc le SF3 que MWG embarque lui-même est refusé : tout jeu qui passait les octets
+    de son SoundFont embarqué à cette fonction casse à la mise à jour (c'était le cas de Pontifex, et le message d'erreur nomme la
+    solution). **Contournement dans Pontifex** : décoder côté page avant l'appel (`src/music.ts`). → Une option
+    `decode: webAudioSampleDecoder()` de `renderMidiToBufferAsync` (décodage sur le fil principal, rendu sur le worker) ou un exemple
+    dans la documentation de `soundFontBytes` éviterait de le découvrir par une erreur d'exécution.
+
 ## Suivi après mise à jour vers 0.44.2 (17 octobre 2026)
 
 MWG 0.44.2 (0.44.0 et 0.44.1 n'ont jamais été publiées) répond aux points 51 à 54 le jour même. Pontifex l'adopte (`npm run check` vert) et **supprime ses derniers contournements** :
