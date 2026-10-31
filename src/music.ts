@@ -1,8 +1,40 @@
-import { MusicPlayer, parseMidi, scheduleMidi, renderMidiToBufferAsync } from '@datamoc/mwg/audio';
+import {
+  MidiRenderQueue, MusicPlayer, decodeSoundFont, parseMidi, renderMidiToBufferAsync, scheduleMidi,
+  webAudioSampleDecoder, type RenderedMidi,
+} from '@datamoc/mwg/audio';
 import { getBinary, loadBinary } from '@datamoc/mwg/assets';
 
 import { MUSIC_TRACKS, SOUNDFONT_FILE } from './music-catalog.ts';
 export { MUSIC_TRACKS } from './music-catalog.ts';
+
+/**
+ * secondes restantes avant de préparer le morceau suivant. Le rendu coûte ~1 s par minute de musique et la file
+ * attend l'heure morte (jusqu'à 1 s) : 15 s laisse la marge. Préparer plus tôt serait gratuit en latence mais
+ * coûterait toute la durée du morceau en PCM tenu en mémoire (14 à 161 Mo mesurés pour les huit morceaux).
+ * Si la préparation n'est pas prête à temps, `start` attend sa promesse au lieu de rendre deux fois.
+ */
+const PREPARE_LEAD_S = 15;
+
+/** un morceau suivant tiré au hasard, rendu à l'avance, avec le départ de ses premières notes */
+interface PreparedTrack {
+  id: string;
+  job: Promise<{ firstNoteTime: number; rendered: RenderedMidi }>;
+  abort: () => void;
+}
+
+let decodedFont: Promise<ArrayBuffer> | null = null;
+
+/**
+ * Le SoundFont embarqué est un SoundFont 3 (échantillons Opus) depuis MWG 0.46 : le worker de rendu lit un
+ * SoundFont 2, donc il est décodé une fois, par le navigateur. Un SoundFont 2 déjà décodé repasse tel quel.
+ */
+function decodedSoundFont(): Promise<ArrayBuffer> {
+  decodedFont ??= decodeSoundFont(getBinary(SOUNDFONT_FILE), webAudioSampleDecoder()).catch((error: unknown) => {
+    decodedFont = null; // un échec ne reste pas en cache : le prochain morceau réessaie
+    throw error;
+  });
+  return decodedFont;
+}
 
 /** Tirage au sort : un morceau au hasard, jamais celui qui joue déjà. */
 export function drawTrackId(except = '', rng: () => number = Math.random): string {
@@ -42,6 +74,10 @@ export class BackgroundMusic {
   channel: BackgroundMusic | null = null;
   /** 1 une fois le morceau rendu et lancé, 0 avant : prouve qu'un tampon joue. */
   scheduledTotal = 0;
+  /** rends lancés (file de préparation ou rendu à la demande) : un morceau consommé préparé ne rend pas deux fois */
+  renderCount = 0;
+  /** fins de morceau servies par un morceau déjà préparé (MWG 0.50) */
+  preparedUsed = 0;
   private enabled = true;
   private player: MusicPlayer | null = null;
   /** un morceau est rendu et chargé dans le lecteur */
@@ -49,6 +85,11 @@ export class BackgroundMusic {
   private request = 0;
   private disposed = false;
   private activated = false;
+  /** annule le rendu en cours : MWG 0.50 arrête le worker au lieu d'ignorer le résultat */
+  private renderAbort: (() => void) | null = null;
+  /** file d'attente MWG 0.50 : un rendu à la fois, lancé à l'heure morte, un morceau au plus en attente */
+  private queue: MidiRenderQueue | null = null;
+  private prepared: PreparedTrack | null = null;
 
   private visibility = () => {
     if (!this.context) return;
@@ -82,6 +123,13 @@ export class BackgroundMusic {
   select(id: string, keepPaused = false): void {
     this.paused = keepPaused;
     this.selected = MUSIC_TRACKS.some((track) => track.id === id) ? id : '';
+    // MWG 0.50 : on coupe vraiment le rendu en cours (le worker s'arrête) au lieu d'ignorer son résultat,
+    // et la préparation d'un morceau qui n'est plus le suivant est abandonnée plutôt que gardée en mémoire.
+    if (this.prepared && this.prepared.id !== this.selected) {
+      this.prepared.abort();
+      this.prepared = null;
+    }
+    this.renderAbort?.();
     this.request++;
     this.player?.stop();
     this.hasTrack = false;
@@ -145,16 +193,38 @@ export class BackgroundMusic {
     const token = ++this.request;
     this.loading = true;
     this.error = '';
+    const abort = new AbortController();
+    this.renderAbort = () => abort.abort();
     try {
-      const midiFile = `music/${track.file}`;
-      await loadBinary([midiFile, SOUNDFONT_FILE]);
-      const midi = getBinary(midiFile);
-      const notes = scheduleMidi(parseMidi(midi));
-      // Certains MIDI réservent plusieurs mesures aux réglages des instruments.
-      const firstNoteTime = notes.find((note) => note.velocity > 0 && note.gain > 0)?.time ?? 0;
-      const rendered = await renderMidiToBufferAsync(midi, {
-        soundFontBytes: getBinary(SOUNDFONT_FILE), missingProgram: 'synth', sampleRate: context.sampleRate,
-      });
+      // Le morceau suivant préparé à l'heure morte (MWG 0.50) est consommé ici : pas de second rendu.
+      const prepared = this.prepared?.id === this.selected ? this.prepared : null;
+      if (this.prepared && this.prepared !== prepared) {
+        this.prepared.abort(); // plus le suivant : on ne garde pas son PCM en mémoire
+        this.prepared = null;
+      }
+      if (prepared) {
+        this.prepared = null;
+        this.renderAbort = prepared.abort; // select() doit pouvoir annuler ce rendu-là aussi
+        this.preparedUsed++; // aucun nouveau rendu ici : le PCM de la file est réutilisé tel quel
+      }
+
+      let firstNoteTime: number;
+      let rendered: RenderedMidi;
+      if (prepared) {
+        ({ firstNoteTime, rendered } = await prepared.job);
+      } else {
+        const midiFile = `music/${track.file}`;
+        await loadBinary([midiFile, SOUNDFONT_FILE]);
+        const midi = getBinary(midiFile);
+        const notes = scheduleMidi(parseMidi(midi));
+        // Certains MIDI réservent plusieurs mesures aux réglages des instruments.
+        firstNoteTime = notes.find((note) => note.velocity > 0 && note.gain > 0)?.time ?? 0;
+        this.renderCount++;
+        rendered = await renderMidiToBufferAsync(midi, {
+          soundFontBytes: await decodedSoundFont(), missingProgram: 'synth', sampleRate: context.sampleRate,
+          signal: abort.signal, // 0.50 : annule le worker au lieu d'attendre un résultat devenu inutile
+        });
+      }
       if (token !== this.request || this.disposed) return;
       this.player!.load(rendered);
       this.player!.play({ pos: firstNoteTime });
@@ -164,7 +234,10 @@ export class BackgroundMusic {
     } catch (error) {
       if (token === this.request) this.error = `Musique indisponible : ${String(error)}`;
     } finally {
-      if (token === this.request) this.loading = false;
+      if (token === this.request) {
+        this.loading = false;
+        this.renderAbort = null;
+      }
     }
   }
 
@@ -178,7 +251,8 @@ export class BackgroundMusic {
 
   /** Suivant = tirage au sort : jamais deux fois le même morceau à la suite. */
   next(): void {
-    this.select(drawTrackId(this.selected), this.paused);
+    // Si le morceau suivant est déjà rendu à l'heure morte, on prend celui-ci plutôt d'en tirer un autre.
+    this.select(this.prepared?.id ?? drawTrackId(this.selected), this.paused);
   }
 
   update(): void {
@@ -186,11 +260,54 @@ export class BackgroundMusic {
     if (!context || !this.hasTrack || this.paused || !this.enabled || document.hidden) return;
     if (context.state !== 'running') return;
     this.player?.update();
+    this.prepareNext();
+  }
+
+  /**
+   * Dès que le morceau courant approche de sa fin, rend le suivant pendant l'heure morte du navigateur
+   * (MWG 0.50 : `MidiRenderQueue`, un seul worker, lancé sur `requestIdleCallback`). Le changement se fait
+   * alors sans blanc, et le pic de CPU n'a pas lieu sur la transition. Préparer plus tôt coûterait toute la
+   * durée du morceau en PCM (14 à 161 Mo mesurés pour nos huit morceaux) : on ne garde que les dernières secondes.
+   */
+  private prepareNext(): void {
+    if (this.disposed || this.prepared || this.loading || !this.hasTrack) return;
+    const remaining = this.duration - this.position();
+    if (!(remaining > 0 && remaining < PREPARE_LEAD_S)) return;
+    const context = this.context;
+    const id = drawTrackId(this.selected);
+    const track = MUSIC_TRACKS.find((candidate) => candidate.id === id);
+    if (!context || !track) return;
+    const midiFile = `music/${track.file}`;
+    const controller = new AbortController();
+    const job = (async () => {
+      await loadBinary([midiFile, SOUNDFONT_FILE]);
+      const midi = getBinary(midiFile);
+      const notes = scheduleMidi(parseMidi(midi));
+      // Certains MIDI réservent plusieurs mesures aux réglages des instruments.
+      const firstNoteTime = notes.find((note) => note.velocity > 0 && note.gain > 0)?.time ?? 0;
+      this.renderCount++; // la file ne rend qu'à l'heure morte, un worker à la fois
+      const rendered = await (this.queue ??= new MidiRenderQueue()).prepare(midi, {
+        soundFontBytes: await decodedSoundFont(),
+        missingProgram: 'synth',
+        sampleRate: context.sampleRate,
+        signal: controller.signal,
+      });
+      return { firstNoteTime, rendered };
+    })();
+    // Une préparation annulée ou échouée ne doit pas casser le morceau suivant : on rendra alors à la demande.
+    job.catch(() => { if (this.prepared?.id === id) this.prepared = null; });
+    this.prepared = { id, job, abort: () => controller.abort() };
   }
 
   dispose(): void {
     this.disposed = true;
     this.request++;
+    this.renderAbort?.();
+    this.renderAbort = null;
+    this.prepared?.abort();
+    this.prepared = null;
+    this.queue?.dispose();
+    this.queue = null;
     window.removeEventListener('pointerdown', this.gesture);
     window.removeEventListener('keydown', this.gesture);
     document.removeEventListener('visibilitychange', this.visibility);

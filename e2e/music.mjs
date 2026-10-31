@@ -76,12 +76,15 @@ try {
   await page.waitForFunction(() => window.__pontifex.music.context.state === 'running');
   console.log('✔ bouton Pause / Reprendre : position conservée');
   const beforeEnd = await page.evaluate(() => window.__pontifex.music.selected);
+  const beforePrepared = await page.evaluate(() => window.__pontifex.music.preparedUsed);
   await page.evaluate(() => {
     const music = window.__pontifex.music;
-    music.channel.seek(music.channel.duration - 0.05);
+    music.channel.seek(music.channel.duration - 4); // dans la fenêtre de préparation (15 s) : le suivant est rendu à l'heure morte
   });
   await page.waitForFunction((before) => window.__pontifex.music.selected !== before && window.__pontifex.music.channel?.isPlaying, { timeout: 30000 }, beforeEnd);
-  console.log('✔ fin naturelle : tirage au sort du morceau suivant');
+  // Le morceau qui vient de finir avait son suivant déjà rendu : la transition ne relance pas de rendu.
+  assert.ok(await page.evaluate((before) => window.__pontifex.music.preparedUsed > before, beforePrepared));
+  console.log('✔ fin naturelle : tirage au sort du morceau suivant, préparé sans second rendu');
   const beforeNext = await page.evaluate(() => window.__pontifex.music.selected);
   await page.evaluate(() => window.__pontifex.btnMusicNext.onClick.dispatch());
   await page.waitForFunction((before) => window.__pontifex.music.selected !== before && window.__pontifex.music.channel?.isPlaying, { timeout: 30000 }, beforeNext);
