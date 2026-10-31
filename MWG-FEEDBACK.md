@@ -68,7 +68,7 @@ bruitages pilotés par puce (`retroSfxBackend`). En l'état, la chaîne SoundFon
 Points relevés en branchant ces versions, même format que les sections plus bas (besoin → ce que MWG offre →
 contournement dans Pontifex → suggestion) :
 
-57. **`RenderedMidi` ne dit pas où commence la première note.** Besoin : lancer un morceau sans laisser jouer les
+57. **`RenderedMidi` ne dit pas où commence la première note.** Signalé dans [mwg#17](https://github.com/datamoc/mwg/issues/17). Besoin : lancer un morceau sans laisser jouer les
     mesures de réglages d'instruments que certains MIDI placent en tête (`Meditation.mid` : 3,7 s, d'où l'assertion
     « sans silence initial » dans `e2e/music.mjs`). Ce que MWG offre : le rendu parcourt déjà tous les événements
     pour poser les notes, et `MusicPlayer.play({ pos })` attend précisément ce nombre. Contournement dans Pontifex :
@@ -76,7 +76,7 @@ contournement dans Pontifex → suggestion) :
     (`src/music.ts`), soit une re-analyse complète du fichier à chaque rendu — deux quand un morceau est préparé puis
     consommé. → Suggestion : exposer `firstNoteTime` sur `RenderedMidi` (et au passage le silence de queue), ou une
     option `trimLead` qui rend à partir de la première note.
-58. **`MidiRenderQueue` ne renseigne ni sur ce qu'elle tient ni sur son poids.** Besoin : décider combien de morceaux
+58. **`MidiRenderQueue` ne renseigne ni sur ce qu'elle tient ni sur son poids.** Signalé dans [mwg#18](https://github.com/datamoc/mwg/issues/18). Besoin : décider combien de morceaux
     préparer sans faire exploser la mémoire du jeu. Mesuré sur nos huit morceaux rendus en `Float32` stéréo à 48 kHz :
     de 14 Mo (`ancient-mysteries`) à 161 Mo (`beethoven-7-2`). Ce que MWG offre : `prepare`, `pause`, `resume`,
     `dispose`, et une documentation claire (« the queue keeps no PCM cache ») qui reporte tout le stockage sur le jeu.
@@ -86,14 +86,14 @@ contournement dans Pontifex → suggestion) :
     (b) une option `maxBytes` avec éviction interne, pour les jeux qui veulent garder plusieurs morceaux prêts sans
     réécrire ce cache ; (c) de quoi connaître les octets réellement tenus par un `RenderedMidi` plutôt que de les
     estimer depuis la durée.
-59. **`registerRetroWorkerMidiEngines` échoue sur un `TypeError` muet** (`@datamoc/mwg-retro-audio`). Besoin :
+59. **`registerRetroWorkerMidiEngines` échoue sur un `TypeError` muet** (`@datamoc/mwg-retro-audio`, signalé dans [retro-audio#1](https://github.com/datamoc/mwg-retro-audio/issues/1)). Besoin :
     enregistrer les moteurs rétro pour qu'ils rendent sur worker. Ce que le paquet offre : une signature
     `(register, engines, coreSource)` où le jeu doit fournir la table des moteurs et le texte des cores, alors qu'il
     exporte déjà `retroMidiEngines` et `retroCoreSource`. Ce qui a été observé en omettant `engines` :
     `TypeError: Cannot convert undefined or null to object`, levé dans `dist/mwg/workerEngines.js:12`
     (`Object.entries(engines)`), sans nommer l'argument manquant. → Suggestion : rendre `engines` et `coreSource`
     facultatifs (par défaut `retroMidiEngines` et `retroCoreSource`), et lever une erreur qui nomme l'argument.
-60. **Écrêtage à la sortie d'un moteur rétro, et 23 dB d'écart entre moteurs** (`@datamoc/mwg-retro-audio` et MWG).
+60. **Écrêtage à la sortie d'un moteur rétro, et 23 dB d'écart entre moteurs** (`@datamoc/mwg-retro-audio`, signalé dans [retro-audio#2](https://github.com/datamoc/mwg-retro-audio/issues/2), y compris la demande d'option de normalisation côté MWG qui y est jointe).
     Mesures sur `gymnopedie-1.mid`, même MIDI et mêmes options, rendu à 44,1 kHz : SoundFont RMS −40,9 dB pour une
     crête de 0,055 ; `retro:mt32` −27,7 dB / 0,38 ; `retro:d50` −22,1 dB / 0,53 ; `retro:dx7` **−18,0 dB pour une
     crête de 2,14, avec 0,02 % des échantillons à fond**. Un moteur qui rend hors de [−1, 1] envoie de la saturation
