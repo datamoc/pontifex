@@ -253,7 +253,7 @@
         "shin": 19,
         "baseAngle": 70
       },
-      "note": "see docs/BIOME_ASSETS.md (rigs) and src/runtime/rig.ts legPose()"
+      "note": "see assets/BIOME_ASSETS.md (rigs) and src/walker-rig.ts"
     },
     "wheelbase": 48,
     "foot": 0,
@@ -541,7 +541,7 @@
         "upperArm": 11,
         "foreArm": 10
       },
-      "note": "walkPose(t, rig) in src/runtime/rig.ts; cycle about 1 s; options in docs/BIOME_ASSETS.md",
+      "note": "WALK_CLIP in src/walker-rig.ts, driven by src/skeletal-walkers.ts; cycle about 1 s; options in assets/BIOME_ASSETS.md",
       "options": {
         "build": "average",
         "chest": 0,
@@ -770,7 +770,7 @@
         "upperArm": 11,
         "foreArm": 10
       },
-      "note": "walkPose(t, rig) in src/runtime/rig.ts; cycle about 1 s; options in docs/BIOME_ASSETS.md",
+      "note": "WALK_CLIP in src/walker-rig.ts, driven by src/skeletal-walkers.ts; cycle about 1 s; options in assets/BIOME_ASSETS.md",
       "options": {
         "build": "broad",
         "chest": 0,
@@ -991,7 +991,7 @@
         "upperArm": 11,
         "foreArm": 10
       },
-      "note": "walkPose(t, rig) in src/runtime/rig.ts; cycle about 1 s; options in docs/BIOME_ASSETS.md",
+      "note": "WALK_CLIP in src/walker-rig.ts, driven by src/skeletal-walkers.ts; cycle about 1 s; options in assets/BIOME_ASSETS.md",
       "options": {
         "build": "slim",
         "chest": 0,
@@ -1221,7 +1221,7 @@
         "upperArm": 11,
         "foreArm": 10
       },
-      "note": "walkPose(t, rig) in src/runtime/rig.ts; cycle about 1 s; options in docs/BIOME_ASSETS.md",
+      "note": "WALK_CLIP in src/walker-rig.ts, driven by src/skeletal-walkers.ts; cycle about 1 s; options in assets/BIOME_ASSETS.md",
       "options": {
         "build": "average",
         "chest": 0,
@@ -1452,7 +1452,7 @@
         "upperArm": 11,
         "foreArm": 10
       },
-      "note": "walkPose(t, rig) in src/runtime/rig.ts; cycle about 1 s; options in docs/BIOME_ASSETS.md",
+      "note": "WALK_CLIP in src/walker-rig.ts, driven by src/skeletal-walkers.ts; cycle about 1 s; options in assets/BIOME_ASSETS.md",
       "options": {
         "build": "slim",
         "chest": 0.7,
@@ -1683,7 +1683,7 @@
         "upperArm": 11,
         "foreArm": 10
       },
-      "note": "walkPose(t, rig) in src/runtime/rig.ts; cycle about 1 s; options in docs/BIOME_ASSETS.md",
+      "note": "WALK_CLIP in src/walker-rig.ts, driven by src/skeletal-walkers.ts; cycle about 1 s; options in assets/BIOME_ASSETS.md",
       "options": {
         "build": "slim",
         "chest": 0.5,
@@ -1914,7 +1914,7 @@
         "upperArm": 11,
         "foreArm": 10
       },
-      "note": "walkPose(t, rig) in src/runtime/rig.ts; cycle about 1 s; options in docs/BIOME_ASSETS.md",
+      "note": "WALK_CLIP in src/walker-rig.ts, driven by src/skeletal-walkers.ts; cycle about 1 s; options in assets/BIOME_ASSETS.md",
       "options": {
         "build": "slim",
         "chest": 0.6,
@@ -2145,7 +2145,7 @@
         "upperArm": 11,
         "foreArm": 10
       },
-      "note": "walkPose(t, rig) in src/runtime/rig.ts; cycle about 1 s; options in docs/BIOME_ASSETS.md",
+      "note": "WALK_CLIP in src/walker-rig.ts, driven by src/skeletal-walkers.ts; cycle about 1 s; options in assets/BIOME_ASSETS.md",
       "options": {
         "build": "average",
         "chest": 0.85,
@@ -2377,7 +2377,7 @@
         "upperArm": 11,
         "foreArm": 10
       },
-      "note": "walkPose(t, rig) in src/runtime/rig.ts; cycle about 1 s; options in docs/BIOME_ASSETS.md",
+      "note": "WALK_CLIP in src/walker-rig.ts, driven by src/skeletal-walkers.ts; cycle about 1 s; options in assets/BIOME_ASSETS.md",
       "options": {
         "build": "slim",
         "chest": 0.3,
@@ -2607,7 +2607,7 @@
         "upperArm": 11,
         "foreArm": 10
       },
-      "note": "walkPose(t, rig) in src/runtime/rig.ts; cycle about 1 s; options in docs/BIOME_ASSETS.md",
+      "note": "WALK_CLIP in src/walker-rig.ts, driven by src/skeletal-walkers.ts; cycle about 1 s; options in assets/BIOME_ASSETS.md",
       "options": {
         "build": "average",
         "chest": 0.55,
@@ -2838,7 +2838,7 @@
         "upperArm": 11,
         "foreArm": 10
       },
-      "note": "walkPose(t, rig) in src/runtime/rig.ts; cycle about 1 s; options in docs/BIOME_ASSETS.md",
+      "note": "WALK_CLIP in src/walker-rig.ts, driven by src/skeletal-walkers.ts; cycle about 1 s; options in assets/BIOME_ASSETS.md",
       "options": {
         "build": "slim",
         "chest": 0,
@@ -3068,7 +3068,7 @@
         "upperArm": 11,
         "foreArm": 10
       },
-      "note": "walkPose(t, rig) in src/runtime/rig.ts; cycle about 1 s; options in docs/BIOME_ASSETS.md",
+      "note": "WALK_CLIP in src/walker-rig.ts, driven by src/skeletal-walkers.ts; cycle about 1 s; options in assets/BIOME_ASSETS.md",
       "options": {
         "build": "broad",
         "chest": 1,
