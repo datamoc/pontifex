@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
-import { compileSources, contentCatalog, extractCatalog, nodesToObjects, validateCatalog } from '@datamoc/mwg/mwl';
+import { compileSources, contentCatalog, emitTableTypes, extractCatalog, nodesToObjects, validateCatalog } from '@datamoc/mwg/mwl';
 import { MATERIAL_ORDER, type VehicleDef } from '../src/data.ts';
 import { schemas } from './mwl-schema.ts';
 import { parseSpec } from '../src/level.ts';
@@ -66,6 +66,7 @@ const output = header + "import type { MaterialDef, MaterialId, VehicleDef } fro
   `export const CARS: Record<VehicleDef['sprite'], VehicleDef> = ${JSON.stringify(vehicles, null, 2)};\n` +
   `export const BUILTIN_SPECS: LevelSpec[] = ${JSON.stringify(levels, null, 2)};\n`;
 mkdirSync('src/generated', { recursive: true });
+writeFileSync('src/generated/catalog.ts', emitTableTypes(tables, { literalColumns: ['id', 'sprite'] }));
 writeFileSync('src/generated/content.ts', output);
 writeFileSync('content/i18n.fr.json', JSON.stringify(extractCatalog(game, { locale: 'fr' }), null, 2) + '\n');
 console.log(`MWL: ${levels.length} levels, ${materialRows.length} materials, ${vehicleRows.length} vehicles validated`);

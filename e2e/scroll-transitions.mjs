@@ -68,6 +68,8 @@ try {
         anchors: [{ x: 340, y: 340 }, { x: 460, y: 340 }], towers: [], islands: [] });
     }
     s.rebuildLevels();
+    // tous les niveaux intégrés sont ouverts : la liste doit pouvoir défiler sur des lignes actives
+    s.levels.slice(0, s.builtinCount).forEach((level) => s.progress.record(level.id, 1));
     s.loadLevel(0);
   });
   await settled();
@@ -75,14 +77,16 @@ try {
   await sleep(300);
   let state = await picker();
   const botY = await scene(() => window.__pontifex.botY);
-  assert.equal(await scene(() => window.__pontifex.levelPicker.model.options.length), 9 + 25 + 1, '9 niveaux + 25 du joueur + « Mes niveaux »');
+  const builtin = await scene(() => window.__pontifex.builtinCount);
+  const entries = builtin + 25 + 1;
+  assert.equal(await scene(() => window.__pontifex.levelPicker.model.options.length), entries, `${builtin} niveaux + 25 du joueur + « Mes niveaux »`);
   assert.ok(state.rows >= 12, 'les lignes sont créées (au moins celles visibles)');
   assert.equal(state.scrollable, true, 'la liste dépasse l’écran : elle défile');
-  assert.ok(state.height < 35 * 34 && state.height > 100, `hauteur plafonnée (${state.height} px au lieu de ${35 * 34})`);
+  assert.ok(state.height < entries * 34 && state.height > 100, `hauteur plafonnée (${state.height} px au lieu de ${entries * 34})`);
   const listBottom = await scene(() => { const p = window.__pontifex.levelPicker; return p.getGlobalPosition().y + 34 + p.scroller.viewportHeight; });
   assert.ok(listBottom <= botY, `la liste reste au-dessus de la barre du bas (${Math.round(listBottom)} ≤ ${Math.round(botY)})`);
   await page.screenshot({ path: `${out}/liste-defilante.png` });
-  console.log(`✔ liste de 35 entrées plafonnée à ${Math.round(state.height)} px, au-dessus de la barre du bas`);
+  console.log(`✔ liste de ${entries} entrées plafonnée à ${Math.round(state.height)} px, au-dessus de la barre du bas`);
 
   const [px, py] = await centerOf('levelPicker.scroller.content.children.3');
   await page.mouse.move(px, py);
@@ -112,10 +116,11 @@ try {
   await sleep(100);
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => window.__pontifex.levelIdx === 33);
+  const last = entries - 2; // dernier niveau du joueur (la dernière ligne est « Mes niveaux »)
+  await page.waitForFunction((n) => window.__pontifex.levelIdx === n, {}, last);
   await settled();
   state = await picker();
-  assert.equal(state.level, 33, 'Fin, ↑, Entrée : dernier niveau du joueur');
+  assert.equal(state.level, last, 'Fin, ↑, Entrée : dernier niveau du joueur');
   assert.equal(state.open, false);
   console.log('✔ clavier : Page↑, Fin, ↑, Entrée → dernier niveau du joueur chargé');
 

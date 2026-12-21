@@ -1,5 +1,5 @@
 // Navires : le niveau 9 est joué dans un vrai Chrome (npm run e2e:ships, après npm run build).
-// Le gabarit est affiché en construction ; le navire sort de la roche, passe sous le pont, sa coque
+// Le gabarit est affiché en construction ; le navire arrive de face dans l'axe du canal, passe sous le pont, sa coque
 // brise un pont trop bas. Captures dans e2e/out/.
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -44,7 +44,7 @@ try {
   await page.screenshot({ path: `${out}/ships-gabarit.png` });
   console.log('✔ construction : navire caché, gabarit tracé (e2e/out/ships-gabarit.png)');
 
-  // pont trop bas : un nœud à 38 px sous la route, dans le gabarit du cargo (y > 390)
+  // pont trop bas : un nœud à 38 px sous la route, dans le gabarit du cargo (y > 365)
   await page.evaluate(() => {
     const scene = window.__pontifex;
     const lv = scene.level;
@@ -64,6 +64,9 @@ try {
   assert.ok(sailing.plays > before, 'la sirène retentit');
   console.log('✔ le navire prend la mer, sirène jouée');
 
+  await page.waitForFunction(() => window.__pontifex.sim.ships[0].phase === 'passing', { timeout: 30000 });
+  assert.equal(await page.evaluate(() => window.__pontifex.sim.ships[0].x), 400, 'le navire est au milieu du canal, immobile');
+  await page.screenshot({ path: `${out}/ships-passage.png` });
   await page.waitForFunction(() => window.__pontifex.sim.links.some((l) => l.broken), { timeout: 30000 });
   await page.screenshot({ path: `${out}/ships-choc.png` });
   const broken = await page.evaluate(() => window.__pontifex.sim.links.filter((l) => l.broken).length);

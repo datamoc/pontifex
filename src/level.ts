@@ -2,6 +2,7 @@
 // `deriveLevel` en tire tout ce que le jeu utilise (falaises, îlots, pylônes, cadrage).
 import { CARS, GRID, MATERIALS, MATERIAL_ORDER, SHIPS, WORLD_H, WORLD_W, type LevelDef, type LevelEvent, type MaterialId, type Pt } from './data.ts';
 import type { Structure } from './physics.ts';
+import { shipChannelX } from './ship.ts';
 
 export type CarId = keyof typeof CARS;
 
@@ -116,6 +117,8 @@ export function parseSpec(raw: unknown): { spec: LevelSpec } | { error: string }
   if (!towers || !islands) return { error: 'Pylônes ou îlots invalides' };
   const events = parseEvents(r.events);
   if (!events) return { error: 'Événements invalides' };
+  const blocked = events.find((event) => !shipFitsChannel(event, x0, x1, islands));
+  if (blocked) return { error: 'Le gabarit du navire doit tenir dans le canal, hors des îlots' };
   const spec: LevelSpec = { id: 0, label: '', name, hint, budget, materials, car, x0, x1, deckY, waterY, anchors, towers, islands, ...(events.length ? { events } : {}) };
   if (r.solution !== undefined) {
     const sol = parseStructure(r.solution, materials);
@@ -123,6 +126,12 @@ export function parseSpec(raw: unknown): { spec: LevelSpec } | { error: string }
     spec.solution = sol;
   }
   return { spec };
+}
+
+/** Le gabarit du navire tient entre les rives et ne chevauche aucun îlot. */
+export function shipFitsChannel(event: LevelEvent, x0: number, x1: number, islands: readonly { x: number }[]): boolean {
+  const half = SHIPS[event.shipType].beam / 2, x = shipChannelX({ x0, x1 }, event);
+  return x - half >= x0 && x + half <= x1 && islands.every((island) => Math.abs(island.x - x) >= half + ISLAND_HALF);
 }
 
 function parseEvents(raw: unknown): LevelEvent[] | null {
@@ -133,7 +142,10 @@ function parseEvents(raw: unknown): LevelEvent[] | null {
     const time = num((e as { time: unknown })?.time, 0, 40);
     const shipType = (e as { shipType: unknown })?.shipType;
     if ((e as { type: unknown })?.type !== 'ship' || time === null || typeof shipType !== 'string' || !(shipType in SHIPS)) return null;
-    out.push({ type: 'ship', time, shipType: shipType as LevelEvent['shipType'] });
+    const rawX = (e as { x?: unknown }).x;
+    const x = rawX === undefined ? null : num(rawX, 0, WORLD_W);
+    if (rawX !== undefined && x === null) return null;
+    out.push({ type: 'ship', time, shipType: shipType as LevelEvent['shipType'], ...(x === null ? {} : { x }) });
   }
   return out;
 }

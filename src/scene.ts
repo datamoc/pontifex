@@ -1,16 +1,16 @@
 import { buildPopulation, type Population } from './population.ts';
-import { BIOMES, randomBiome, type Biome } from './biomes.ts';
+import { BIOMES, GroupBiomes, type Biome } from './biomes.ts';
 import {
   Game, Scene2D, Button, Label, Sprite2D, Bar, WindowStack, ScreenEffects, ParticleEmitter, Shape2D, Node2D, TextPrompt, Tooltip, TooltipHost, DropdownView, ScrollText,
 } from '@datamoc/mwg/two-d';
 import { texture } from '@datamoc/mwg/assets';
-import { Camera, tileShrink } from '@datamoc/mwg/two-d/render';
+import { Camera, NeonGlow, tileShrink } from '@datamoc/mwg/two-d/render';
 import { Settings, UndoHistory, Input, FixedStepper } from '@datamoc/mwg/core';
 import { Texture, FederatedPointerEvent, Rectangle, type Container } from 'pixi.js';
 import {
   MATERIALS, MATERIAL_ORDER, SHIPS, WORLD_H, WORLD_W, type LevelDef, type MaterialId, type Pt,
 } from './data.ts';
-import { BridgeSim, FRAME_DT, SETTLE, WHEEL_R, structureCost, type Structure } from './physics.ts';
+import { BridgeSim, FRAME_DT, WHEEL_R, structureCost, type Structure } from './physics.ts';
 import { Sfx } from './audio.ts';
 import { BackgroundMusic, drawTrackId } from './music.ts';
 import { LEVELS as BUILTIN_LEVELS } from './levels.ts';
@@ -22,9 +22,10 @@ import { buildConfirmWindow, buildLevelsWindow, buildMusicWindow, buildResultWin
 import { CustomLevels, parseLevelFile } from './custom-levels.ts';
 import { LevelEditor } from './editor-ui.ts';
 import { newSpec } from './editor.ts';
-import { ropeHit, splitBeam, prune, nearestNode, chainStart, beamNear, beamExists, snapPoint, type RopeHit } from './structure.ts';
-import { drawScene, type Layers } from './render.ts';
+import { ropeHit, splitBeam, prune, nearestNode, chainStart, beamNear, beamExists, snapPoint, carrierJobs, spliceCarrier, chainLength, type RopeHit } from './structure.ts';
+import { drawScene, gridVisible, type Layers } from './render.ts';
 import { buildClouds, buildDecor, buildFleet, buildLandscape, makeVehicle, type CarState, type Clouds, type Fleet, type Vehicle } from './art.ts';
+import { shipHasHorn } from './ship.ts';
 
 type Tool = MaterialId | 'delete';
 const SNAP_R = 14;
@@ -52,6 +53,7 @@ export class PontifexScene extends Scene2D {
   // --- état de jeu
   private levelIdx = 0;
   private biome: Biome = BIOMES[0];
+  private readonly groupBiomes = new GroupBiomes();
   private level!: LevelDef;
   /** niveaux du jeu puis niveaux personnalisés */
   private levels: LevelDef[] = [...BUILTIN_LEVELS];
@@ -124,6 +126,7 @@ export class PontifexScene extends Scene2D {
   private lblToast = new Label({ text: '', size: 15, bold: true, color: 0xfda4af });
   private matButtons = new Map<Tool, Button>();
   private btnDelete!: Button;
+  private btnSplit!: Button;
   private btnUndo!: Button;
   private btnRedo!: Button;
   private btnClear!: Button;
@@ -140,6 +143,8 @@ export class PontifexScene extends Scene2D {
   private tooltips = new TooltipHost({ tooltip: new Tooltip({ delay: 0.6, maxWidth: 260 }) });
   private hoverHandler = (event: PointerEvent) => this.feedPointerHelpers(event);
   private btnTest!: Button;
+  /** halo vert autour du bouton démarrer : il respire tant que l’essai n’a pas commencé */
+  private startGlow = new NeonGlow({ color: 0x22c55e, radius: 46, intensity: 0.55, flicker: { amount: 0.12, frequency: 2 } });
   private btnBack!: Button;
   private vw = 0;
   private vh = 0;
@@ -245,7 +250,7 @@ export class PontifexScene extends Scene2D {
   /** Installe un niveau : décor, ancrages, véhicule, interface. */
   private applyLevel(level: LevelDef): void {
     this.level = level;
-    this.biome = randomBiome();
+    this.biome = this.groupBiomes.forLevel(this.levelIdx);
     this.sim = null;
     this.windows.closeAll();
     this.structure = { nodes: this.level.anchors.map((a) => ({ x: a.x, y: a.y, fixed: true })), beams: [] };
@@ -277,7 +282,7 @@ export class PontifexScene extends Scene2D {
     this.cancelBuild();
     const play = !this.editing;
     for (const [t, b] of this.matButtons) b.visible = play && (t === 'delete' || this.level.materials.includes(t));
-    for (const b of [this.btnUndo, this.btnRedo, this.btnClear, this.btnSpeed, this.btnGrid, this.btnSound, this.btnMusic, this.btnMusicPause, this.btnMusicNext, this.btnFullscreen, this.btnTest]) b.visible = play;
+    for (const b of [this.btnUndo, this.btnRedo, this.btnClear, this.btnSplit, this.btnSpeed, this.btnGrid, this.btnSound, this.btnMusic, this.btnMusicPause, this.btnMusicNext, this.btnFullscreen, this.btnTest]) b.visible = play;
     for (const o of [this.lblBudget, this.barBudget, this.lblStress, this.barStress, this.lblCarSpeed]) o.visible = play;
     this.btnBack.visible = play && this.testingSpec !== null;
     for (const it of this.editor?.items ?? []) it.visible = this.editing;
@@ -490,6 +495,26 @@ export class PontifexScene extends Scene2D {
     this.structure.nodes.push({ x: p.x, y: p.y, fixed: false });
     return this.structure.nodes.length - 1;
   }
+  /** Drape tous les câbles porteurs posés en chaînettes régulières (~2 m) pour y fixer des câbles fins. Ignore les porteurs trop courts et ceux dont la chaînette traverserait la roche. */
+  private splitAllCarriers(): void {
+    const jobs = carrierJobs(this.structure)
+      .map(({ beam, points }) => {
+        const mat = this.structure.beams[beam].mat;
+        const a = this.structure.nodes[this.structure.beams[beam].a];
+        const b = this.structure.nodes[this.structure.beams[beam].b];
+        return { beam, points, mat, curve: chainLength([a, ...points, b]), chord: Math.hypot(b.x - a.x, b.y - a.y) };
+      })
+      .filter(({ points }) => !points.some((p) => this.solid(p)));
+    const skipped = carrierJobs(this.structure).length - jobs.length;
+    if (!jobs.length) { this.reject(skipped > 0 ? 'Chaînettes impossibles : la courbe traverserait la roche' : 'Aucun câble à initialiser'); return; }
+    const extra = jobs.reduce((sum, j) => sum + ((j.curve - j.chord) / 10) * MATERIALS[j.mat].cost, 0);
+    if (structureCost(this.structure) + extra > this.level.budget + 1e-6) { this.reject('Budget dépassé'); return; }
+    for (const { beam, points } of jobs) spliceCarrier(this.structure, beam, points);
+    this.sfx.onBuild();
+    this.commit();
+    this.toastMsg = jobs.length === 1 ? '1 câble en chaînette' : `${jobs.length} câbles en chaînette`;
+    this.toastT = 1.6;
+  }
   private deleteAt(p: Pt): void {
     const best = beamNear(this.structure, p);
     if (best < 0) return;
@@ -524,11 +549,13 @@ export class PontifexScene extends Scene2D {
     this.stepper.reset();
     this.cancelBuild();
     this.debris.clear(); this.spray.clear();
+    this.layers.grid.visible = gridVisible(this.snapOn, this.sim);
     this.refreshHud();
   }
   private stopSim(): void {
     this.sim = null;
     this.debris.clear(); this.spray.clear();
+    this.layers.grid.visible = gridVisible(this.snapOn, this.sim);
     this.refreshHud();
   }
   private handleEvents(): void {
@@ -546,7 +573,7 @@ export class PontifexScene extends Scene2D {
         this.spray.burst(40, { x: ev.x, y: this.level.waterY });
         this.camera.shake(5, 0.35);
       } else if (ev.type === 'ship') {
-        this.sfx.onShip();
+        if (shipHasHorn(ev.ship)) this.sfx.onShip();
         this.toastMsg = `⚓ ${SHIPS[ev.ship].name} sous le pont : tout ce qui touche sa coque casse !`; this.toastT = 3;
       } else if (ev.type === 'win') {
         this.sfx.onWin();
@@ -587,6 +614,7 @@ export class PontifexScene extends Scene2D {
         label: level.label, name: level.name, stars: this.progress.starsOf(level.id), unlocked: this.unlocked(i),
       })),
       customs: customs.map((spec) => ({ name: spec.name, validated: !!spec.solution, stars: this.progress.starsOf(spec.id) })),
+      focus: Math.min(this.levelIdx, this.builtinCount - 1),
       onPlayBuiltin: (index) => this.goToLevel(index),
       onPlayCustom: (index) => this.goToLevel(this.builtinCount + index),
       onEdit: (index) => this.enterEditor(customs[index]),
@@ -737,6 +765,7 @@ export class PontifexScene extends Scene2D {
       this.matButtons.set(id, this.iconButton(name, () => this.materialTip(id), () => this.setTool(id)));
     }
     this.btnDelete = this.iconButton('tool_delete', () => 'Effacer une poutre (touche Suppr. ou X, ou clic droit)', () => this.setTool('delete'));
+    this.btnSplit = this.iconButton('tool_split', () => 'Chaînette (touche C) : drape tous les câbles posés en tronçons réguliers de 2 m', () => this.splitAllCarriers());
     this.matButtons.set('delete', this.btnDelete);
     this.btnUndo = this.iconButton('tool_undo', () => 'Annuler (Ctrl+Z)', () => this.undo());
     this.btnRedo = this.iconButton('tool_redo', () => 'Rétablir (Ctrl+Y)', () => this.redo());
@@ -754,7 +783,7 @@ export class PontifexScene extends Scene2D {
     this.btnTest = this.iconButton('sim_play', () => this.sim ? 'Arrêter l’essai et modifier le pont (Espace)' : 'Tester le pont (Espace)', () => this.toggleSim(), { width: 64, height: 40 });
     this.stage.addChild(this.topBar, this.botBar);
     for (const o of [this.lblTitle, this.btnLevel, this.levelNav, this.lblBudget, this.barBudget, this.lblStress, this.barStress, this.lblHint, this.lblToast,
-      ...this.matButtons.values(), this.btnBack, this.btnUndo, this.btnRedo, this.btnClear, this.btnSpeed, this.lblCarSpeed, this.btnGrid, this.btnSound, this.btnMusic, this.btnMusicPause, this.btnMusicNext, this.btnFullscreen, this.btnTest]) this.stage.addChild(o);
+      ...this.matButtons.values(), this.btnBack, this.btnUndo, this.btnRedo, this.btnClear, this.btnSplit, this.btnSpeed, this.lblCarSpeed, this.btnGrid, this.btnSound, this.btnMusic, this.btnMusicPause, this.btnMusicNext, this.btnFullscreen, this.startGlow, this.btnTest]) this.stage.addChild(o);
   }
 
   private buildLevelNav(): void {
@@ -931,11 +960,11 @@ export class PontifexScene extends Scene2D {
     this.topH = topH;
     // barre basse
     const botItems: Container[] = this.editing ? this.editor.items
-      : [...(this.testingSpec ? [this.btnBack] : []), ...MATERIAL_ORDER.map((m) => this.matButtons.get(m)!).filter((b) => b.visible), this.btnDelete, this.btnUndo, this.btnRedo, this.btnClear, this.btnSpeed, this.lblCarSpeed, this.btnGrid, this.btnSound, this.btnMusic, this.btnMusicPause, this.btnMusicNext, this.btnFullscreen, this.btnTest];
+      : [this.btnTest, ...(this.testingSpec ? [this.btnBack] : []), ...MATERIAL_ORDER.map((m) => this.matButtons.get(m)!).filter((b) => b.visible), this.btnDelete, this.btnSplit, this.btnUndo, this.btnRedo, this.btnClear, this.btnSpeed, this.lblCarSpeed, this.btnGrid, this.btnSound, this.btnMusic, this.btnMusicPause, this.btnMusicNext, this.btnFullscreen];
     const h = place(botItems, 8, 8);
     const oy = vh - h;
     for (const it of botItems) it.y += oy;
-    if (h <= 56 && !this.editing) { this.btnTest.x = vw - this.btnTest.width - 10; }
+
     this.botY = oy;
     const rowsBelow = Math.floor((oy - 8 - (this.levelNav.y + 34)) / 34);
     const pickerRows = Math.max(3, Math.min(MAX_PICKER_ROWS, rowsBelow));
@@ -978,6 +1007,7 @@ export class PontifexScene extends Scene2D {
     else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); e.shiftKey ? this.redo() : this.undo(); }
     else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY') { e.preventDefault(); this.redo(); }
     else if (e.code === 'Delete' || e.code === 'KeyX') this.setTool('delete');
+    else if (e.code === 'KeyC') this.splitAllCarriers();
     else if (e.code === 'KeyG') { this.btnGrid.onClick.dispatch(); }
     else if (e.code >= 'Digit1' && e.code <= 'Digit5') {
       const m = MATERIAL_ORDER[Number(e.code.slice(5)) - 1];
@@ -1021,6 +1051,13 @@ export class PontifexScene extends Scene2D {
       ropePoint: !this.sim && this.pointerIn && this.tool === 'cable' && this.magnetAt(this.pointer) < 0 ? (ropeHit(this.structure, this.pointer)?.pos ?? null) : null,
     });
     this.updateCar(dt);
+    // halo du bouton démarrer : visible à gauche tant que l’essai n’a pas commencé, il respire
+    this.startGlow.visible = this.btnTest.visible && !this.sim;
+    if (this.startGlow.visible) {
+      this.startGlow.position.set(this.btnTest.x + this.btnTest.width / 2, this.btnTest.y + this.btnTest.height / 2);
+      this.startGlow.setIntensity(0.45 + 0.5 * this.music.bassLevel());
+      this.startGlow.update(dt);
+    }
     this.clouds?.update(dt);
     this.population?.update(dt);
     this.lblToast.visible = this.toastT > 0;
@@ -1048,11 +1085,11 @@ export class PontifexScene extends Scene2D {
     this.carDistance = sim?.distance ?? 0;
     if (!sim) {
       this.setCar('idle');
-      car.position.set(lv.x0 - lv.vehicle.width, lv.deckY - WHEEL_R);
+      car.position.set(lv.x0 - lv.vehicle.width, lv.deckY - WHEEL_R - car.axleLift);
       car.rotation = 0;
     } else {
-      this.setCar(sim.crashed ? 'destroyed' : sim.time <= SETTLE ? 'idle' : 'ride');
-      car.position.set(sim.carX, sim.carY);
+      this.setCar(sim.crashed ? 'destroyed' : 'ride');
+      car.position.set(sim.carX, sim.carY - car.axleLift);
       car.rotation = sim.angle;
     }
     car.update(dt * (sim ? this.speed : 1), distance);

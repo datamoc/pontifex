@@ -284,5 +284,16 @@
       0.5,
       0.5
     ]
+  },
+  "tool_split": {
+    "file": "tool_split.svg",
+    "group": "tool",
+    "label": "Chaînette",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ]
   }
 }

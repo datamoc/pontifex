@@ -19,7 +19,7 @@ try {
   await page.goto('file://' + path.resolve('dist/standalone.html') + '#debug');
   await page.waitForFunction(() => window.__pontifex);
   const scene = (fn, ...args) => page.evaluate(fn, ...args);
-  // le rendu logiciel tourne à ~14 images/s : Pixi ne voit un déplacement qu'après quelques images, pas après un délai fixe
+  // le rendu logiciel tourne ï¿½ ~14 images/s : Pixi ne voit un dï¿½placement qu'aprï¿½s quelques images, pas aprï¿½s un dï¿½lai fixe
   const settle = (frames = 20) => scene((n) => new Promise((done) => { const tick = (left) => (left ? requestAnimationFrame(() => tick(left - 1)) : done()); tick(n); }), frames);
   const centerOf = (propertyPath) => scene((p) => {
     const node = p.split(".").reduce((object, key) => object[key], window.__pontifex);
@@ -102,6 +102,9 @@ try {
 
   // Â« Mes niveaux Â» ouvre la gestion des niveaux
   await page.mouse.click(...(await centerOf('levelPicker.head')));
+  await settle();
+  // la liste compte 36 niveaux : Â« Mes niveaux Â» est tout en bas, il faut faire dÃ©filer
+  await scene(() => { const list = window.__pontifex.levelPicker.scroller; list.scrollTo(list.maxOffset); });
   await settle();
   await page.mouse.click(...(await centerOf(`levelPicker.scroller.content.children.${builtin}`)));
   await page.waitForFunction(() => !window.__pontifex.isTransitioning);

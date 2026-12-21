@@ -1,10 +1,38 @@
-# Retours sur MWG — journal de `@datamoc/mw_games` 0.36.0 à `@datamoc/mwg` 0.52.0, pendant la construction de Pontifex
+# Retours sur MWG — journal de `@datamoc/mw_games` 0.36.0 à `@datamoc/mwg` 0.53.1, pendant la construction de Pontifex
 
 Format : besoin → ce que MWG offre → contournement → suggestion. Les points relevés le 31 octobre sont aussi
 ouverts comme sujets : [mwg#17](https://github.com/datamoc/mwg/issues/17),
 [mwg#18](https://github.com/datamoc/mwg/issues/18),
 [retro-audio#1](https://github.com/datamoc/mwg-retro-audio/issues/1),
 [retro-audio#2](https://github.com/datamoc/mwg-retro-audio/issues/2).
+
+## Mise à jour vers 0.53.1 et `@datamoc/mwg-retro-audio` 0.7.0 (1er novembre 2026)
+
+`npm install @datamoc/mwg@latest @datamoc/mwg-retro-audio@latest` remplace la 0.52.1 par la **0.53.1**, et la
+0.6.1 de `mwg-retro-audio` par la **0.7.0** (qui exige `mwg ^0.53.0`). Les outils suivent dans la foulée :
+`@types/node` 26.6.5 → 26.6.6, `puppeteer-core` 25.14 → 25.16, `vite` 8.3.4 → 8.3.5. Déjà à jour et laissés
+tels quels : `pixi.js` 8.22.0, `svg.js` 2.7.1, `svgo` 4.1.0, `tsx` 4.23.15, `sharp` 0.35.5, `typescript` 7.0.2.
+`npm outdated` est vide après l'opération.
+
+**0.53.0 est purement additive** : le journal du paquet ne comporte pour cette version ni section « Changed » ni
+section « Removed » — une quarantaine d'ajouts (pièces, parallaxe, bouclage de carte, météo, `Camera.zoomTo`,
+`Channel.setFilter`/`insert`, `World.enterAsync`, pathfinding, multijoueur local). Rien n'est retiré ni renommé,
+donc **aucune ligne de Pontifex n'a eu à changer** : `npm run typecheck` et les 172 tests passent sans retouche.
+
+Aucune des additions n'est adoptée pour l'instant. Deux pourraient servir plus tard : `Channel.setFilter` (un
+filtre sur une voix qui joue déjà, sans la redémarrer) et `Camera.zoomTo(point, échelle)` (un zoom qui garde fixe
+le point visé, là où la caméra du jeu se contente aujourd'hui d'un zoom centré).
+
+Validation : TypeScript, 172 tests, build et tous les parcours navigateur passent, `npm run check` sort en code
+zéro (journal : `e2e/out/mwg-053-check.log`). Réserve honnête sur un parcours : `npm run e2e:music` a expiré deux
+fois sur l'attente du premier morceau (30 s) avant de repasser, y compris au sein d'un `check` complet ; lancé
+seul sur une machine au repos, le même démarrage prend 6,6 s. La lenteur suit la charge (Chrome en arrière-plan,
+parcours enchaînés) plutôt que la 0.53, mais la marge de 30 s reste à surveiller.
+
+**`@datamoc/mwg-retro-audio` 0.7.0** n'apporte rien que Pontifex utilise : `retroVoice`/`retroSequencer` et les
+presets `retroEffects` visent les bruitages de puce, et la musique de fond reste rendue par le SoundFont. Le
+paquet n'est toujours pas importé : ni `retro:mt32` ni `registerRetroWorkerMidiEngines` n'apparaît dans
+`dist/game.js`.
 
 ## Mise à jour vers 0.52.0 et essai de `@datamoc/mwg-retro-audio` 0.6.0 (31 octobre 2026)
 

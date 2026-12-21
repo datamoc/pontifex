@@ -3,6 +3,7 @@
 import { Button, Label, ScrollBox, Window } from '@datamoc/mwg/two-d';
 import { MUSIC_TRACKS } from './music-catalog.ts';
 import { STRESS_LIMIT, BUDGET_LEFT_RATIO, type Rating } from './progress.ts';
+import { SCENARIOS_PER_BIOME } from './biomes.ts';
 
 /** Fabrique de bouton de la scène (joue le clic sonore avant l'action). */
 export type MakeButton = (text: string, onClick: () => void, width?: number, size?: number) => Button;
@@ -63,25 +64,36 @@ export interface LevelsOptions {
   onNew: () => void;
   onImportText: (text: string) => void;
   onClipboardDenied: () => void;
+  /** niveau intégré à rendre visible dans la liste (le courant, ou le dernier ouvert) */
+  focus?: number;
 }
 
 export function buildLevelsWindow(options: LevelsOptions): Window {
-  const columns = 4, buttonWidth = 172, buttonHeight = 56, gap = 8;
+  // une rangée = un chapitre (trois scénarios qui partagent leur biome) ; la liste défile quand il y en a beaucoup
+  const columns = SCENARIOS_PER_BIOME, buttonWidth = 224, buttonHeight = 52, gap = 8, scrollbar = 16;
   const rows = Math.ceil(options.builtin.length / columns);
-  const height = rows * (buttonHeight + gap) + gap + 96 + (options.customs.length + 1) * 42 + 30;
-  const win = new Window({ width: columns * (buttonWidth + gap) + gap + 16, height, title: 'Choisir un niveau', modal: true, closable: true, closeButton: true });
+  const listContentHeight = rows * (buttonHeight + gap) + gap;
+  const listHeight = Math.min(listContentHeight, 4 * (buttonHeight + gap) + gap);
+  const height = listHeight + 96 + (options.customs.length + 1) * 42 + 30;
+  const win = new Window({ width: columns * (buttonWidth + gap) + gap + scrollbar + 16, height, title: 'Choisir un niveau', modal: true, closable: true, closeButton: true });
+  const list = new ScrollBox({ width: columns * (buttonWidth + gap) + gap + scrollbar, height: listHeight, contentHeight: listContentHeight, touch: true, keyboard: true });
+  list.position.set(4, 4);
+  win.content.addChild(list);
   options.builtin.forEach((entry, i) => {
     const stars = entry.unlocked ? '★'.repeat(entry.stars) + '☆'.repeat(3 - entry.stars) : '— verrouillé —';
     const button = new Button({
       width: buttonWidth, height: buttonHeight, disabled: !entry.unlocked,
-      text: `${entry.label}. ${entry.name}\n${stars}`, label: { size: 12 },
+      text: `${entry.label}. ${entry.name}
+${stars}`, label: { size: 12 },
       onClick: () => { win.close(); options.onPlayBuiltin(i); },
     });
     button.position.set(gap + (i % columns) * (buttonWidth + gap), gap + Math.floor(i / columns) * (buttonHeight + gap));
-    win.content.addChild(button);
+    list.content.addChild(button);
   });
+  const focusRow = Math.floor(Math.max(0, Math.min(options.builtin.length - 1, options.focus ?? 0)) / columns);
+  list.scrollIntoView(focusRow * (buttonHeight + gap), buttonHeight + 2 * gap);
 
-  let y = rows * (buttonHeight + gap) + gap + 6;
+  let y = listHeight + 14;
   const title = new Label({ text: 'Mes niveaux', size: 13, bold: true, color: GOLD });
   title.position.set(gap, y);
   win.content.addChild(title);

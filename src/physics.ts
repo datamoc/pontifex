@@ -1,7 +1,8 @@
 // Moteur de pont : XPBD (position-based dynamics étendu), pas fixe, déterministe.
 // Aucune dépendance au rendu ni au navigateur : testable avec `node --test`.
 import { XpbdWorld, type XpbdNode, type XpbdLink } from '@datamoc/mwg/physics/xpbd';
-import { MATERIALS, SHIPS, SHIP_DRAFT, type LevelDef, type MaterialId, type ShipType, type VehicleDef } from './data.ts';
+import { MATERIALS, type LevelDef, type MaterialId, type ShipType, type VehicleDef } from './data.ts';
+import { shipChannelX, shipOutline, shipPhaseAt, segmentHitsConvex, type ShipPhase } from './ship.ts';
 
 export interface StructNode { x: number; y: number; fixed: boolean }
 export interface StructBeam { a: number; b: number; mat: MaterialId }
@@ -23,7 +24,8 @@ export type Link = XpbdLink<BeamData>;
 type RoadContact = { link: Link; t: number; y: number };
 
 /** Un navire de passage : `x` est le centre de la coque, `sailing` vrai de son entrée dans le canal à sa sortie. */
-export interface ShipState { type: ShipType; x: number; sailing: boolean; done: boolean }
+/** `x` : abscisse fixe du canal ; `phase` et `t` (0 à 1 dans la phase) disent où le navire en est, `sailing` qu'il est en route. */
+export interface ShipState { type: ShipType; x: number; sailing: boolean; done: boolean; phase: ShipPhase; t: number }
 
 export const GRAVITY = 520;
 export const FRAME_DT = 1 / 60;
@@ -100,8 +102,7 @@ export class BridgeSim {
 
   constructor(level: LevelDef, s: Structure) {
     this.level = level;
-    // chaque navire attend caché dans la roche de la rive gauche, étrave au bord du canal
-    this.ships = level.events.map((e) => ({ type: e.shipType, x: level.x0 - SHIPS[e.shipType].width / 2, sailing: false, done: false }));
+    this.ships = level.events.map((e) => ({ type: e.shipType, x: shipChannelX(level, e), sailing: false, done: false, phase: 'waiting', t: 0 }));
     for (const n of s.nodes) this.world.addNode({ ...n, mass: 0.5 });
     for (const b of s.beams) {
       const m = MATERIALS[b.mat];
@@ -154,8 +155,7 @@ export class BridgeSim {
     if (this.status !== 'running') return;
     this.time += FRAME_DT;
     this.sailShips();
-    if (this.time <= SETTLE) { /* mise en équilibre : le véhicule attend */ }
-    else if (!this.crashed) this.driveVehicle();
+    if (!this.crashed) this.driveVehicle(); // le véhicule part dès le premier pas, feu orange ou vert
     else this.fallVehicle();
 
     this.world.damping = this.time < SETTLE ? DAMPING_SETTLING : DAMPING_RUNNING;
@@ -172,20 +172,27 @@ export class BridgeSim {
     if (this.time > MAX_TEST_SECONDS) this.status = 'failed';
   }
 
-  /** Lance les navires à l'heure dite ; tout ce qui pénètre dans le gabarit d'un navire en marche casse. */
+  /**
+   * Les navires descendent le canal de face : à l'heure dite ils approchent, puis leur coque occupe le plan du pont
+   * pendant `longueur / vitesse` secondes (tout ce qui touche son gabarit casse), puis ils s'éloignent.
+   */
   private sailShips(): void {
     this.level.events.forEach((event, i) => {
-      const ship = this.ships[i], def = SHIPS[ship.type];
-      if (ship.done || this.time < event.time) return;
-      if (!ship.sailing) {
+      const ship = this.ships[i];
+      if (ship.done) return;
+      const { phase, t } = shipPhaseAt(ship.type, this.time - event.time);
+      if (phase === 'waiting') return;
+      if (!ship.sailing && phase !== 'done') {
         ship.sailing = true;
         this.events.push({ type: 'ship', ship: ship.type, x: ship.x });
       }
-      ship.x += def.speed * FRAME_DT;
-      const left = ship.x - def.width / 2, right = ship.x + def.width / 2;
-      const top = this.level.waterY - def.height, bottom = this.level.waterY + SHIP_DRAFT;
-      for (const index of this.world.linksInBox(left, top, right, bottom)) this.world.breakLink(index);
-      if (left > this.level.x1) { ship.sailing = false; ship.done = true; }
+      ship.phase = phase; ship.t = t;
+      if (phase === 'done') { ship.sailing = false; ship.done = true; return; }
+      if (phase !== 'passing') return;
+      const outline = shipOutline(ship.type, ship.x, this.level.waterY);
+      this.links.forEach((link, index) => {
+        if (!link.broken && segmentHitsConvex(this.bodies[link.a], this.bodies[link.b], outline)) this.world.breakLink(index);
+      });
     });
   }
 

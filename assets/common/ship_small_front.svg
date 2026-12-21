@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-48.25 -66.5 96.5 79" width="96.5" height="79">
+  <title>Voilier vu de face — gabarit 9 × 6 m, ligne d'eau à y = 0</title>
+  <!-- généré par npm run gen:ships depuis src/ship-art.ts : ne pas éditer à la main -->
+  <polygon points="0,-60 45,-12 -45,-12" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+  <rect x="-1" y="-64" width="2" height="64" fill="#475569"/>
+  <rect x="-27" y="-12" width="54" height="22" fill="#1e3a8a" stroke="#0f172a" stroke-width="1"/>
+</svg>

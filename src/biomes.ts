@@ -76,8 +76,33 @@ export const BIOMES: readonly Biome[] = [
   },
 ];
 
-export function randomBiome(): Biome {
-  return BIOMES[Math.floor(Math.random() * BIOMES.length)];
+/** Nombre de scénarios consécutifs qui partagent la même ambiance. */
+export const SCENARIOS_PER_BIOME = 3;
+
+/**
+ * Un biome tiré au hasard par groupe de scénarios consécutifs, puis mémorisé : revenir à un scénario du groupe
+ * retrouve le même décor. Deux groupes ne partagent un biome qu'une fois les neuf épuisés.
+ */
+export class GroupBiomes {
+  private readonly chosen = new Map<number, Biome>();
+
+  forLevel(index: number, rng: () => number = Math.random): Biome {
+    const group = Math.floor(index / SCENARIOS_PER_BIOME);
+    let biome = this.chosen.get(group);
+    if (!biome) {
+      const used = new Set(this.chosen.values());
+      const free = BIOMES.filter((candidate) => !used.has(candidate));
+      const pool = free.length ? free : BIOMES;
+      biome = pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))];
+      this.chosen.set(group, biome);
+    }
+    return biome;
+  }
+
+  /** Oublie les tirages : le prochain scénario de chaque groupe retire au sort. */
+  clear(): void {
+    this.chosen.clear();
+  }
 }
 
 export const BIOME_FILES = [...new Set(BIOMES.flatMap((biome) => [

@@ -10,6 +10,7 @@ import { RESIDENT_FILES, populationLayout, residentPosition } from '../src/popul
 import { BIOMES, BIOME_FILES } from '../src/biomes.ts';
 import { decorLayout } from '../src/art.ts';
 import { LEVELS } from './helpers.ts';
+import { CARS } from '../src/data.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -197,6 +198,18 @@ test('oiseaux : la pointe descend de 20 unités puis remonte, sans déplacer l�
   }
 });
 
+
+test('camion : dessiné plus grand en hauteur qu’un piéton, proportions du SVG gardées', () => {
+  // même échelle que Vehicle (src/art.ts) : l’empattement du SVG devient 0,6 × la largeur physique
+  const def = CARS.jeep2;
+  const svg = manifest.truck;
+  const k = (0.6 * def.width) / svg.wheelbase;
+  const drawn = { w: svg.width * k, h: svg.height * k };
+  const tallest = Math.max(...WALKERS.map((name) => manifest[name].height));
+  assert.ok(drawn.h > tallest, `camion ${drawn.h.toFixed(1)} px contre piéton ${tallest} px`);
+  const aspect = drawn.w / drawn.h, ref = svg.width / svg.height;
+  assert.ok(Math.abs(aspect - ref) / ref < 0.05, `proportions ${aspect.toFixed(2)} contre ${ref.toFixed(2)}`);
+});
 
 test('build : la sélection embarque les assets du jeu et exclut les anciens cycles', () => {
   const files = runtimeAssetFiles();

@@ -1,9 +1,47 @@
 import { BIOMES, type Biome } from './biomes.ts';
 import { Shape2D, Label, Gradient, type Node2D } from '@datamoc/mwg/two-d';
 import { GRID, MATERIALS, SHIPS, WORLD_H, WORLD_W, type LevelDef, type MaterialId, type Pt } from './data.ts';
-import type { BridgeSim, Structure } from './physics.ts';
+import { SETTLE, type BridgeSim, type Structure } from './physics.ts';
+import { shipChannelX, shipOutline } from './ship.ts';
 
 export interface Layers { sky: Shape2D; clouds: Node2D; landscape: Node2D; ships: Node2D; back: Shape2D; wildlife: Node2D; decor: Node2D; grid: Shape2D; bridge: Shape2D; car: Node2D; front: Shape2D; fx: Node2D }
+
+/** Feu tricolore au départ : rouge véhicule à l'arrêt, orange pendant la mise en équilibre, vert quand il roule. */
+export type TrafficLight = 'red' | 'orange' | 'green';
+
+/**
+ * Pastille de grille : halo blanc + cœur noir, opaques. Pour chaque canal et chaque
+ * couleur de fond, l'une des deux parties en diffère d'au moins 127 : la grille reste
+ * lisible sur tous les biomes, sans échantillonner le décor.
+ */
+export const GRID_HALO = 0xffffff;
+export const GRID_CORE = 0x000000;
+
+/** La grille est une aide à la construction : on la masque dès que le véhicule démarre. */
+export function gridVisible(snapOn: boolean, sim: BridgeSim | null): boolean {
+  return snapOn && sim === null;
+}
+
+export function trafficLightState(sim: BridgeSim | null): TrafficLight {
+  if (!sim) return 'red';
+  return sim.time <= SETTLE ? 'orange' : 'green';
+}
+
+const TRAFFIC_COLORS: Record<TrafficLight, number> = { red: 0xef4444, orange: 0xf59e0b, green: 0x22c55e };
+const TRAFFIC_ORDER: TrafficLight[] = ['red', 'orange', 'green'];
+
+/** Mât + tête à trois lampes, planté sur la voie d'accès juste devant la ligne de départ. */
+function drawTrafficLight(br: Shape2D, lv: LevelDef, state: TrafficLight): void {
+  const x = lv.x0 - 16, base = lv.deckY - 5;
+  br.rect(x - 1.5, base - 52, 3, 52).fill(0x334155);
+  const cy = base - 68;
+  br.rect(x - 9, cy - 23, 18, 46).fill(0x0f172a).stroke({ width: 2, color: 0x475569 });
+  TRAFFIC_ORDER.forEach((color, i) => {
+    const y = cy - 14 + i * 14;
+    if (color === state) br.circle(x, y, 8).fill({ color: TRAFFIC_COLORS[color], alpha: 0.22 });
+    br.circle(x, y, 5).fill({ color: TRAFFIC_COLORS[color], alpha: color === state ? 1 : 0.22 });
+  });
+}
 
 export interface DynamicArgs {
   level: LevelDef;
@@ -61,13 +99,16 @@ export const drawScene = {
       for (let y = t.top + 20; y < t.base; y += 40) b.moveTo(t.x - 7, y).lineTo(t.x + 7, y - 14).stroke({ width: 1.5, color: 0x64748b });
       b.rect(t.x - 12, t.top - 6, 24, 8).fill(0x64748b);
     }
-    // panneau de départ / arrivée
-    b.rect(lv.x0 - 60, lv.deckY - 40, 3, 35).fill(0xe2e8f0).rect(lv.x0 - 70, lv.deckY - 48, 24, 12).fill(0x10b981);
-    b.rect(lv.x1 + 60, lv.deckY - 40, 3, 35).fill(0xe2e8f0).rect(lv.x1 + 46, lv.deckY - 48, 24, 12).fill(0xf43f5e);
+    // feu du départ (voir dynamic) : rouge, orange, vert selon la simulation
+
+
 
     const g = layers.grid.clear();
     g.visible = grid;
-    for (let x = 0; x <= WORLD_W; x += GRID) for (let y = 0; y <= lv.waterY; y += GRID) g.circle(x, y, 1).fill({ color: 0x0f172a, alpha: 0.3 });
+    for (let x = 0; x <= WORLD_W; x += GRID) for (let y = 0; y <= lv.waterY; y += GRID) {
+      g.circle(x, y, 2).fill({ color: GRID_HALO });
+      g.circle(x, y, 1).fill({ color: GRID_CORE });
+    }
     // cadre du monde (zone jouable)
     g.rect(0, 0, WORLD_W, WORLD_H).stroke({ width: 1, color: 0x0f172a, alpha: 0.25 });
   },
@@ -104,6 +145,10 @@ export const drawScene = {
       else if (m.mat === 'steel') br.moveTo(m.x1, m.y1).lineTo(m.x2, m.y2).stroke({ width: 1.5, color: 0xffffff, alpha: 0.5, cap: 'butt' });
     }
     // --- nœuds
+
+
+    // feu de depart : rouge a l'arret, orange a la mise en route, vert quand le vehicule roule
+    drawTrafficLight(br, lv, trafficLightState(sim));
     const nodes = sim ? sim.bodies.map((b, i) => ({ x: b.x, y: b.y, fixed: b.fixed })) : a.structure.nodes;
     nodes.forEach((n, i) => {
       br.circle(n.x, n.y, n.fixed ? 7 : 4.5).fill(n.fixed ? 0xf59e0b : 0xf8fafc).stroke({ width: 2, color: n.fixed ? 0x78350f : 0x334155 });
@@ -140,16 +185,18 @@ export const drawScene = {
     for (let x = wx0; x <= wx1; x += 12) fr.lineTo(x, wave(x) + 3);
     fr.stroke({ width: 1.5, color: 0xa5f3fc, alpha: 0.55 });
 
-    // --- gabarit des navires : une ligne par type attendu, tant qu'on construit
-    const shipTypes = sim ? [] : [...new Set(lv.events.map((e) => e.shipType))];
-    shipTypes.forEach((type, i) => {
-      const def = SHIPS[type], gy = wy - def.height;
-      for (let x = lv.x0 + 4; x < lv.x1 - 8; x += 14) fr.rect(x, gy - 0.75, 8, 1.5).fill({ color: 0xfbbf24, alpha: 0.9 });
+    // --- gabarit des navires : la section de chaque coque, au droit du pont, tant qu'on construit
+    const gauges = sim ? [] : lv.events;
+    gauges.forEach((event, i) => {
+      const def = SHIPS[event.shipType], outline = shipOutline(event.shipType, shipChannelX(lv, event), wy);
+      fr.moveTo(outline[0].x, outline[0].y);
+      for (const p of outline.slice(1)) fr.lineTo(p.x, p.y);
+      fr.closePath().fill({ color: 0xfbbf24, alpha: 0.14 }).stroke({ width: 1.5, color: 0xfbbf24, alpha: 0.9 });
       if (!gaugeLabels[i]) { gaugeLabels[i] = new Label({ text: '', size: 11, color: 0xfbbf24 }); layers.fx.addChild(gaugeLabels[i]); }
-      gaugeLabels[i].setText(`⚓ ${def.name} : gabarit ${def.height / 10} m`);
-      gaugeLabels[i].position.set(lv.x0 + 8, gy - 16);
+      gaugeLabels[i].setText(`⚓ ${def.name} : gabarit ${def.beam / 10} × ${def.height / 10} m`);
+      gaugeLabels[i].position.set(shipChannelX(lv, event) - def.beam / 2, wy - def.height - 16);
     });
-    gaugeLabels.forEach((label, i) => { label.visible = i < shipTypes.length; });
+    gaugeLabels.forEach((label, i) => { label.visible = i < gauges.length; });
 
     if (a.flash > 0) fr.rect(0, 0, WORLD_W, WORLD_H).stroke({ width: 6, color: 0xf43f5e, alpha: a.flash * 0.6 });
   },

@@ -1,5 +1,5 @@
 // Opérations d'édition sur une Structure, sans rendu : accrochage sur câble porteur, nettoyage.
-import { GRID, type Pt } from './data.ts';
+import { GRID, type MaterialId, type Pt } from './data.ts';
 import type { Structure } from './physics.ts';
 
 export interface RopeHit { beam: number; pos: Pt }
@@ -60,6 +60,57 @@ export function nearestNode(nodes: readonly { x: number; y: number }[], p: Pt, r
 export function chainStart(chain: Pt | null, click: Pt, maxLen: number): Pt | null {
   if (!chain) return null;
   return Math.hypot(click.x - chain.x, click.y - chain.y) <= maxLen ? chain : null;
+}
+
+/** Longueur d'une polyligne. */
+export function chainLength(points: Pt[]): number {
+  let total = 0;
+  for (let i = 1; i < points.length; i++) total += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+  return total;
+}
+
+/**
+ * Points intermédiaires d'une chaînette entre `a` et `b` (extrémités exclues) : parabole de
+ * flèche portée/12 vers le bas, découpée en tronçons d'environ `step` px (2 m par défaut) ;
+ * ligne droite si quasi verticale. Vide si le câble est trop court pour deux tronçons.
+ */
+export function catenaryPoints(a: Pt, b: Pt, step = GRID): Pt[] {
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  const n = Math.max(1, Math.round(len / step));
+  if (n < 2) return [];
+  const sag = Math.abs(b.x - a.x) < len * 0.25 ? 0 : len / 12;
+  const points: Pt[] = [];
+  for (let i = 1; i < n; i++) {
+    const t = i / n;
+    points.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t + 4 * sag * t * (1 - t) });
+  }
+  return points;
+}
+
+/** Matériaux qui se drapent : ils ne résistent qu'en traction (corde porteuse, câble fin). */
+export function isCarrierMat(mat: MaterialId): boolean {
+  return mat === 'rope' || mat === 'cable';
+}
+
+/** Tous les câbles éligibles à l'initialisation : poutre + points de la chaînette. Les autres poutres et les câbles trop courts sont ignorés. */
+export function carrierJobs(s: Structure): { beam: number; points: Pt[] }[] {
+  const jobs: { beam: number; points: Pt[] }[] = [];
+  s.beams.forEach((beam, index) => {
+    if (!isCarrierMat(beam.mat)) return;
+    const points = catenaryPoints(s.nodes[beam.a], s.nodes[beam.b]);
+    if (points.length) jobs.push({ beam: index, points });
+  });
+  return jobs;
+}
+
+/** Remplace la poutre `beam` par la chaîne passant par `points` (même matériau) ; renvoie les nouveaux nœuds. */
+export function spliceCarrier(s: Structure, beam: number, points: Pt[]): number[] {
+  const b = s.beams[beam];
+  const ids = points.map((p) => { s.nodes.push({ x: p.x, y: p.y, fixed: false }); return s.nodes.length - 1; });
+  const chain = [b.a, ...ids, b.b];
+  s.beams[beam] = { a: chain[0], b: chain[1], mat: b.mat };
+  for (let i = 1; i < chain.length - 1; i++) s.beams.push({ a: chain[i], b: chain[i + 1], mat: b.mat });
+  return ids;
 }
 
 /** Coupe une poutre en deux au point `pos` (nouveau nœud libre) ; renvoie l'index du nœud. */

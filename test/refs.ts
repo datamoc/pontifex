@@ -64,10 +64,10 @@ export function reference(i: number): Structure {
   switch (i) {
     case 0: // une seule poutre de chaussée entre les deux points (6 cases)
       return build(L, [], [[0, 1, 'road']]);
-    case 1: // 12 cases : tablier en deux tronçons soutenu par un triangle de bois (poutre « à poinçon »)
-      return build(L, [[400, 340], [400, 380]], [[0, 2, 'road'], [2, 1, 'road'], [0, 3, 'wood'], [3, 1, 'wood'], [2, 3, 'wood']]);
-    case 8: // le cargo passe à 5 m au-dessus de l'eau (y > 390 casse) : même triangle de bois que 1bis, pointe à 380
-      return build(L, [[400, 340], [400, 380]], [[0, 2, 'road'], [2, 1, 'road'], [0, 3, 'wood'], [3, 1, 'wood'], [2, 3, 'wood']]);
+    case 1: // 20 m : deux chaussées qui s'arc-boutent en voûte, 4 m de flèche, rien d'autre (trois étoiles)
+      return build(L, [[400, 300]], [[0, 2, 'road'], [2, 1, 'road']]);
+    case 8: // le cargo passe à 7,5 m au-dessus de l'eau : triangle d'acier, pointe à 350 (le bois fléchit sous la voiture jusque dans le gabarit)
+      return build(L, [[400, 340], [400, 350]], [[0, 2, 'road'], [2, 1, 'road'], [0, 3, 'steel'], [3, 1, 'steel'], [2, 3, 'steel']]);
     case 2: return legacy(0);
     case 3: return legacy(1);
     case 4: return legacy(2);

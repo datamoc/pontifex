@@ -81,12 +81,22 @@ Ce document décrit les éléments SVG à créer pour enrichir Pontifex, en s'in
 ---
 
 ## 2. Navires
+
+Le jeu ne charge **aucun SVG** pour les navires de passage : leur vue de face est tracée en code par
+`src/ship-art.ts` (formes lues par `src/art.ts`, qui les dessine). `npm run gen:ships` en exporte une copie SVG
+fidèle dans `assets/common/ship_small_front.svg`, `ship_medium_front.svg` et `ship_large_front.svg` — 1 unité =
+1 px du jeu, 10 px = 1 m, ligne d'eau à `y = 0`. Un test (`test/ships.test.ts`) vérifie que ces fichiers sont
+toujours la géométrie du jeu. Les anciens modèles de profil (vue de côté) ont été retirés des assets : ils
+n'étaient utilisés nulle part.
+
 ### **Types de navires**
 | Nom du navire       | Description                                                                                     | Dimensions (px) | Couleurs principales               | Détails spécifiques                                                                                     |
 |----------------------|-------------------------------------------------------------------------------------------------|------------------|------------------------------------|---------------------------------------------------------------------------------------------------------|
-| **Petit navire**    | Bateau de plaisance (créé : `ship_small.svg`).                                               | 40x20            | Blanc, bleu                        | Coque simple, mât optionnel.                                                                            |
-| **Navire moyen**    | Cargo ou ferry (créé : `ship_medium.svg`).                                                   | 60x25            | Rouge, blanc                       | Coque segmentée, cheminée.                                                                              |
-| **Grand navire**    | Paquebot ou navire de croisière (créé : `ship_large.svg`).                                   | 80x30            | Blanc, bleu                        | Plusieurs ponts, cheminées, détails complexes.                                                          |
+| **Petit navire**    | Voilier, vu de face (exporté : `ship_small_front.svg`).                                      | gabarit 9 × 6 m  | Blanc, bleu marine                 | Voile triangulaire, mât, coque ; passe en silence (pas de corne).                                       |
+| **Navire moyen**    | Cargo, vu de face (exporté : `ship_medium_front.svg`).                                       | gabarit 13,5 × 7,5 m | Orange, blanc, bleu, rouge      | Coque à pavois, château à 3 hublots, containers.                                                        |
+| **Grand navire**    | Grand cargo, vu de face (exporté : `ship_large_front.svg`).                                  | gabarit 18 × 9 m | Orange, blanc, bleu, rouge, vert    | Comme le cargo, plus un container au-dessus du château.                                                 |
+
+### **Anciens modèles de profil (retirés des assets)**
 
 ### **Exemples de SVG (modèles de départ, déjà réalisés dans assets/)**
 #### **Petit navire (`ship_small.svg`)**

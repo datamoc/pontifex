@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "tsx --test test/physics.test.ts test/editor.test.ts test/content.test.ts test/assets.test.ts test/build.test.ts test/walker-rig.test.ts test/ships.test.ts test/scene-parts.test.ts",
+    "test": "tsx --test test/physics.test.ts test/editor.test.ts test/content.test.ts test/assets.test.ts test/build.test.ts test/walker-rig.test.ts test/ships.test.ts test/scene-parts.test.ts test/campaign.test.ts",
     "build": "vite build",
     "typecheck": "tsc -p .",
     "e2e": "node e2e/run.mjs && node e2e/mobile.mjs",
@@ -17,11 +17,13 @@
     "check": "npm run typecheck && npm test && npm run build && npm run e2e && npm run e2e:music && npm run e2e:sfx && npm run e2e:ships && npm run e2e:tooltips && npm run e2e:levels && npm run e2e:scroll",
     "content": "tsx tools/build-content.ts",
     "gen:biomes": "tsx src/gen/biomes/index.ts",
+    "gen:ships": "tsx tools/export-ships.ts",
     "gen:pontifex": "npm run gen:biomes",
     "prebuild": "npm run content",
     "pretest": "npm run content",
     "pretypecheck": "npm run content",
     "dev": "npm run content && vite",
+    "campaign": "tsx tools/campaign.ts",
     "level:convert": "tsx tools/convert-level.ts",
     "assets:report": "tsx tools/report-assets.ts"
   },
@@ -29,19 +31,19 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@datamoc/mwg": "^0.52.0",
-    "@datamoc/mwg-retro-audio": "^0.6.0",
+    "@datamoc/mwg": "^0.53.1",
+    "@datamoc/mwg-retro-audio": "^0.7.0",
     "pixi.js": "^8.22.0",
     "svg.js": "^2.7.1"
   },
   "devDependencies": {
-    "@types/node": "^26.6.5",
-    "puppeteer-core": "^25.13.0",
+    "@types/node": "^26.6.6",
+    "puppeteer-core": "^25.16.0",
     "sharp": "^0.35.5",
     "svgo": "^4.1.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "vite": "^8.3.4"
+    "vite": "^8.3.5"
   },
   "type": "module"
 }

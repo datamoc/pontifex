@@ -10,7 +10,7 @@ export const schemas: Record<string, MwlTagSchema> = {
     cardinality: { anchor: { min: 2, max: 24 }, view: { max: 1 }, bridge_solution: { max: 1 }, event: { max: 10 } },
   },
   event: {
-    attributes: { type: 'string', time: 'number', shipType: 'string' },
+    attributes: { type: 'string', time: 'number', shipType: 'string', x: 'number' },
     required: ['type', 'time', 'shipType'],
     children: []
   },

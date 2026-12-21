@@ -44,6 +44,15 @@ export function drawTrackId(except = '', rng: () => number = Math.random): strin
   return candidates[index];
 }
 
+/**
+ * Enveloppe du grave : attaque rapide, relâchement lent. La pompe suit la
+ * grosse caisse sans trembler. Pure : même entrée, même sortie.
+ */
+export function followBass(previous: number, raw: number): number {
+  const target = Math.min(1, Math.max(0, raw));
+  return previous + (target - previous) * (target > previous ? 0.5 : 0.08);
+}
+
 /** Réverbération synthétisée : bruit décroissant, aucun fichier impulsionnel à embarquer. */
 function reverbImpulse(context: AudioContext): AudioBuffer {
   const rate = context.sampleRate;
@@ -70,6 +79,8 @@ export class BackgroundMusic {
   context: AudioContext | null = null;
   gain: GainNode | null = null;
   analyser: AnalyserNode | null = null;
+  private bassData: Uint8Array<ArrayBuffer> | null = null;
+  private bassSmooth = 0;
   /** Même forme que l'ancien lecteur pour le débogage (`#debug`) et l'e2e : défini quand un morceau est prêt. */
   channel: BackgroundMusic | null = null;
   /** 1 une fois le morceau rendu et lancé, 0 avant : prouve qu'un tampon joue. */
@@ -110,6 +121,22 @@ export class BackgroundMusic {
 
   get duration(): number {
     return this.player?.duration ?? 0;
+  }
+
+  /**
+   * Énergie des graves 0..1 (grosse caisse) pour faire respirer le halo du
+   * bouton au rythme de la musique ; 0 sans morceau audible.
+   */
+  bassLevel(): number {
+    const analyser = this.analyser;
+    if (!this.context || !analyser || this.context.state !== 'running' || this.paused || !this.enabled || !this.hasTrack) return 0;
+    this.bassData ??= new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteFrequencyData(this.bassData);
+    let sum = 0;
+    const bands = 8; // ~25-200 Hz : la zone de la grosse caisse
+    for (let i = 1; i <= bands; i++) sum += this.bassData[i] ?? 0;
+    this.bassSmooth = followBass(this.bassSmooth, (sum / (bands * 255)) * 1.6);
+    return this.bassSmooth;
   }
 
   position(): number {

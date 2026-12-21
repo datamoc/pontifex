@@ -1,6 +1,8 @@
 // Données pures du jeu : matériaux, niveaux. Aucune dépendance au rendu.
 
-export type MaterialId = 'road' | 'wood' | 'steel' | 'rope' | 'cable' | 'concrete' | 'hydraulics';
+import type { MaterialsId, VehiclesSprite } from './generated/catalog.ts';
+
+export type MaterialId = MaterialsId;
 
 export interface MaterialDef {
   id: MaterialId;
@@ -36,36 +38,38 @@ export interface VehicleDef {
   width: number;
   height: number;
   /** planche de sprites utilisée (voir art.ts) */
-  sprite: 'citadine' | 'jeep1' | 'jeep2' | 'train' | 'bike' | 'bus' | 'boat';
+  sprite: VehiclesSprite;
 }
 
 export interface Pt { x: number; y: number }
 
 export type ShipType = 'small' | 'medium' | 'large';
 
+/** Un navire descend le canal dans l'axe de la vue : on le voit de face, et son gabarit est la section de sa coque. */
 export interface ShipDef {
   name: string;
-  /** dessin dans assets/common (ship_<type>.svg, rendu à 2× sa taille : voir SHIP_SCALE) */
-  sprite: string;
-  /** gabarit : largeur de la coque et hauteur au-dessus de l'eau (px) ; tout ce qui y pénètre casse */
-  width: number;
+  /** section de la coque vue de face : un rectangle, ou un triangle (voilure) ; tout ce qui y pénètre casse */
+  profile: 'rect' | 'triangle';
+  /** largeur du maître-bau (px) */
+  beam: number;
+  /** hauteur au-dessus de l'eau (px) */
   height: number;
-  /** vitesse de traversée (px/s) */
+  /** longueur de la coque, le long du canal (px) : elle fixe la durée du passage sous le pont */
+  length: number;
+  /** vitesse le long du canal (px/s) */
   speed: number;
 }
 
-/** les SVG des navires font 40×20, 60×25 et 80×30 ; le jeu les affiche à cette échelle */
-export const SHIP_SCALE = 2;
 /** enfoncement de la coque sous la ligne d'eau (px) */
 export const SHIP_DRAFT = 10;
 export const SHIPS: Record<ShipType, ShipDef> = {
-  small: { name: 'Petit navire', sprite: 'ship_small', width: 40 * SHIP_SCALE, height: 20 * SHIP_SCALE, speed: 60 },
-  medium: { name: 'Navire moyen', sprite: 'ship_medium', width: 60 * SHIP_SCALE, height: 25 * SHIP_SCALE, speed: 48 },
-  large: { name: 'Grand navire', sprite: 'ship_large', width: 80 * SHIP_SCALE, height: 30 * SHIP_SCALE, speed: 40 },
+  small: { name: 'Voilier', profile: 'triangle', beam: 90, height: 60, length: 80, speed: 60 },
+  medium: { name: 'Cargo', profile: 'rect', beam: 135, height: 75, length: 120, speed: 48 },
+  large: { name: 'Grand cargo', profile: 'rect', beam: 180, height: 90, length: 160, speed: 40 },
 };
 
-/** Événement programmé d'un niveau : un navire traverse le canal à la ligne d'eau à partir de `time` (s). */
-export interface LevelEvent { type: 'ship'; time: number; shipType: ShipType }
+/** Événement programmé d'un niveau : un navire arrive à l'heure `time` (s) et passe sous le pont à l'abscisse `x` (milieu du canal par défaut). */
+export interface LevelEvent { type: 'ship'; time: number; shipType: ShipType; x?: number }
 
 export interface LevelDef {
   id: number;

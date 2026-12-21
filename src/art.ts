@@ -8,10 +8,11 @@ import { RESIDENT_FILES } from './population.ts';
 // et devient ainsi animable, sans planche de sprites ni image bitmap dans le dépôt.
 import { get, load, loadSvgParts, texture } from '@datamoc/mwg/assets';
 import type { Texture2D } from '@datamoc/mwg/two-d/render';
-import { Node2D, Sprite2D } from '@datamoc/mwg/two-d';
+import { Node2D, Shape2D, Sprite2D } from '@datamoc/mwg/two-d';
 import { Random } from '@datamoc/mwg/core';
-import { SHIPS, type LevelDef, type VehicleDef } from './data.ts';
-import type { BridgeSim } from './physics.ts';
+import type { LevelDef, ShipType, VehicleDef } from './data.ts';
+import { shipParts } from './ship-art.ts';
+import { WHEEL_R, type BridgeSim } from './physics.ts';
 import { BIOME_FILES, type Biome } from './biomes.ts';
 
 /** rasterisation des SVG à 2× leur taille d'origine : la caméra cadre chaque niveau, le trait reste net */
@@ -26,12 +27,11 @@ const VEHICLES = ['car.svg', 'jeep.svg', 'truck.svg'].map((f) => `${DIR}/${f}`);
 const SCENERY = [
   'tree_round.svg', 'tree_fir.svg', 'bush.svg', 'rock1.svg', 'rock2.svg', 'rock3.svg',
   'cloud1.svg', 'cloud2.svg', 'explosion.svg', 'flame.svg',
-  'ship_small.svg', 'ship_medium.svg', 'ship_large.svg', // Nouveaux sprites pour les navires
 ].map((f) => `${DIR}/${f}`);
 
 const UI_FILES = [
   'mat_road', 'mat_wood', 'mat_steel', 'mat_rope', 'mat_cable', 'icon_concrete', 'icon_hydraulics',
-  'tool_delete', 'tool_undo', 'tool_redo', 'tool_clear', 'speed_slow', 'speed_real',
+  'tool_delete', 'tool_split', 'tool_undo', 'tool_redo', 'tool_clear', 'speed_slow', 'speed_real',
   'grid_on', 'grid_off', 'sound_on', 'sound_off', 'music', 'music_play', 'music_pause',
   'music_next', 'fullscreen_enter', 'fullscreen_exit', 'editor', 'sim_play', 'sim_stop',
 ].map((name) => `ui/${name}.svg`);
@@ -86,17 +86,14 @@ export async function loadArt(): Promise<void> {
 
 export type CarState = 'idle' | 'ride' | 'destroyed';
 
-const SPRITE_OF: Record<VehicleDef['sprite'] | 'ship_small' | 'ship_medium' | 'ship_large', string> = {
+const SPRITE_OF: Record<VehicleDef['sprite'], string> = {
   citadine: 'car',
   jeep1: 'jeep',
   jeep2: 'truck',
   train: 'train',
   bike: 'bicycle',
   bus: 'bus',
-  boat: 'boat',
-  ship_small: 'ship_small',
-  ship_medium: 'ship_medium',
-  ship_large: 'ship_large'
+  boat: 'boat'
 };
 
 /**
@@ -108,6 +105,11 @@ export class Vehicle extends Node2D {
   private readonly art: VehicleArt;
   /** échelle du dessin : l'empattement du SVG devient l'empattement de la physique */
   private readonly k: number;
+  /**
+   * Les roues dessinées dépassent le rayon physique : on remonte la caisse de l'écart
+   * pour que les pneus touchent la chaussée (7,9 px pour le camion, ~1-2 px sinon).
+   */
+  readonly axleLift: number;
   private readonly wheels: Sprite2D[] = [];
   private readonly hood: Sprite2D | null = null;
   private readonly flame: Sprite2D;
@@ -123,6 +125,7 @@ export class Vehicle extends Node2D {
     const a = vehicleArtOf(SPRITE_OF[def.sprite]);
     this.art = a;
     this.k = (0.6 * def.width) / a.wheelbase;
+    this.axleLift = Math.max(0, a.wheelRadius * this.k - WHEEL_R);
 
     const wheelGroups = new Set(a.wheels.map((w) => w.group));
     for (const w of a.wheels) {
@@ -203,31 +206,51 @@ export function makeVehicle(def: VehicleDef): Vehicle {
 
 export interface Fleet { update(sim: BridgeSim | null, time: number): void }
 
+const clamp01 = (value: number): number => Math.max(0, Math.min(1, value));
+
+/** Dessin de face d'un navire, l'origine au milieu de la ligne d'eau : les formes viennent de `ship-art.ts`, qui sert aussi l'export SVG. */
+function drawShipFront(shape: Shape2D, type: ShipType): void {
+  shape.clear();
+  for (const part of shipParts(type)) {
+    if (part.kind === 'rect') shape.rect(part.x, part.y, part.w, part.h);
+    else {
+      const [first, ...rest] = part.points;
+      shape.moveTo(first.x, first.y);
+      for (const point of rest) shape.lineTo(point.x, point.y);
+      shape.closePath();
+    }
+    shape.fill(part.fill.alpha === undefined ? part.fill.color : { color: part.fill.color, alpha: part.fill.alpha });
+    if (part.stroke) shape.stroke({ width: part.stroke.width, color: part.stroke.color });
+  }
+}
+
 /**
- * Les navires du niveau (un sprite par événement `ship`), invisibles tant qu'ils n'ont pas
- * pris la mer. Ils sont posés sur la ligne d'eau, derrière les falaises : ils émergent de la roche.
+ * Les navires du niveau (une forme par événement `ship`), invisibles tant qu'ils n'ont pas pris la mer. Ils arrivent de
+ * face dans l'axe du canal : petits et plus haut derrière le pont, à pleine taille pendant leur passage, puis
+ * ils grossissent et s'effacent en passant devant.
  */
 export function buildFleet(level: LevelDef, node: Node2D): Fleet {
   node.removeChildren().forEach((child) => child.destroy());
-  const sprites = level.events.map((event) => {
-    const def = SHIPS[event.shipType];
-    const sprite = new Sprite2D(texture(`${DIR}/${def.sprite}.svg`));
-    sprite.anchor.set(...artOf(`${DIR}/${def.sprite}`).anchor);
-    // la texture est rastérisée à RES× : on dimensionne d'après sa largeur réelle, pour obtenir def.width en px monde
-    sprite.scale.set(def.width / sprite.width);
-    sprite.visible = false;
-    node.addChild(sprite);
-    return sprite;
+  const shapes = level.events.map((event) => {
+    const shape = new Shape2D();
+    drawShipFront(shape, event.shipType);
+    shape.visible = false;
+    node.addChild(shape);
+    return shape;
   });
   return {
     update(sim, time) {
-      sprites.forEach((sprite, i) => {
+      shapes.forEach((shape, i) => {
         const ship = sim?.ships[i];
-        sprite.visible = !!ship?.sailing;
+        shape.visible = !!ship?.sailing;
         if (!ship?.sailing) return;
-        // houle : léger tangage et ballant, uniquement visuel (le gabarit physique reste fixe)
-        sprite.position.set(ship.x, level.waterY + 4 + Math.sin(time * 1.7 + i * 2) * 1.5);
-        sprite.rotation = Math.sin(time * 1.3 + i) * 0.015;
+        const bob = Math.sin(time * 1.7 + i * 2) * 1.5;
+        let scale = 1, alpha = 1, lift = 0;
+        if (ship.phase === 'approach') { scale = 0.35 + 0.65 * ship.t; alpha = 0.45 + 0.55 * ship.t; lift = -(1 - ship.t) * 16; }
+        else if (ship.phase === 'leaving') { scale = 1 + 0.5 * ship.t; alpha = 1 - clamp01(ship.t); }
+        shape.position.set(ship.x, level.waterY + 4 + bob + lift);
+        shape.scale.set(scale);
+        shape.alpha = alpha;
       });
     },
   };

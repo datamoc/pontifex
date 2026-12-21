@@ -143,8 +143,8 @@
         "sprite": "jeep2",
         "mass": 21,
         "zeroTo100": 17,
-        "width": 78,
-        "height": 32
+        "width": 180,
+        "height": 76
       },
       {
         "tag": "row",

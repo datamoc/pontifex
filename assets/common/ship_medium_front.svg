@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-70.75 -80.75 141.5 94" width="141.5" height="94">
+  <title>Cargo vu de face — gabarit 13.5 × 7.5 m, ligne d'eau à y = 0</title>
+  <!-- généré par npm run gen:ships depuis src/ship-art.ts : ne pas éditer à la main -->
+  <rect x="-67.5" y="-33.75" width="135" height="43.75" fill="#9a3412" stroke="#431407" stroke-width="1.5"/>
+  <rect x="-67.5" y="-33.75" width="135" height="4" fill="#1f2937"/>
+  <rect x="-22.95" y="-75" width="45.9" height="41.25" fill="#f1f5f9" stroke="#64748b" stroke-width="1"/>
+  <rect x="-16.2" y="-67.5" width="6.75" height="10.5" fill="#0ea5e9"/>
+  <rect x="-4.05" y="-67.5" width="6.75" height="10.5" fill="#0ea5e9"/>
+  <rect x="8.1" y="-67.5" width="6.75" height="10.5" fill="#0ea5e9"/>
+  <rect x="-64.5" y="-56.25" width="40.5" height="22.5" fill="#2563eb"/>
+  <rect x="25.95" y="-56.25" width="40.5" height="22.5" fill="#dc2626"/>
+  <rect x="-67.5" y="-2" width="135" height="3" fill="#ffffff" fill-opacity="0.55"/>
+  <rect x="-54" y="-78.75" width="29.7" height="22.5" fill="#16a34a"/>
+</svg>

@@ -8,12 +8,23 @@ import test from 'node:test';
 import { MATERIALS, CARS } from '../src/data.ts';
 import { parseSpec } from '../src/level.ts';
 import { BUILTIN_SPECS } from '../src/levels.ts';
+import { MaterialsIdValues, VehiclesIdValues, VehiclesSpriteValues } from '../src/generated/catalog.ts';
+
+test('MWG catalogue literal types follow the validated MWL tables', () => {
+  assert.deepEqual([...MaterialsIdValues], Object.keys(MATERIALS).sort());
+  assert.deepEqual([...VehiclesIdValues], Object.keys(CARS).sort());
+  assert.deepEqual([...VehiclesSpriteValues], [...new Set(Object.values(CARS).map(car => car.sprite))].sort());
+});
 
 test('MWL préserve le catalogue et les niveaux après recalage des rives sur 12 m', () => {
   const before = JSON.parse(readFileSync(new URL('./fixtures/content-before-mwl.json', import.meta.url), 'utf8'));
   // La consigne du premier niveau a depuis été adaptée à la construction tactile.
   before.levels.find((level: { id: number }) => level.id === 1).hint = 'Relie les deux points orange : touche le départ, puis l’arrivée, ou glisse de l’un à l’autre.';
-  const spans: Record<number, number> = { 8: 240, 2: 480, 3: 480, 4: 480, 6: 480, 7: 480 };
+  // « Le Petit Gué » (id 8) a ensuite été ramené à 20 m, avec un budget et une consigne pour la voûte de deux chaussées.
+  const gue = before.levels.find((level: { id: number }) => level.id === 8);
+  gue.budget = 220;
+  gue.hint = 'Nouveau : le bois. La chaussée tendue casse vite, mais deux chaussées qui s’arc-boutent en voûte résistent : la route comprimée tient bien.';
+  const spans: Record<number, number> = { 8: 200, 2: 480, 3: 480, 4: 480, 6: 480, 7: 480 };
   for (const level of before.levels) {
     const span = spans[level.id];
     if (!span) continue;
@@ -26,6 +37,9 @@ test('MWL préserve le catalogue et les niveaux après recalage des rives sur 12
     level.x0 = x0;
     level.x1 = x1;
   }
+  // Le camion (jeep2) a ensuite été agrandi : 180×76 au lieu de 78×32, pour dépasser un piéton en hauteur.
+  before.vehicles.jeep2.width = 180;
+  before.vehicles.jeep2.height = 76;
   // Le catalogue a pu s’enrichir (béton, hydraulique, train…) : on ne compare que les entrées d’origine.
   const original = <T extends object>(all: T, ids: object) => Object.fromEntries(Object.entries(all).filter(([id]) => id in ids));
   assert.deepEqual({ materials: original(MATERIALS, before.materials), vehicles: original(CARS, before.vehicles), levels: BUILTIN_SPECS.filter(level => before.levels.some((original: { id: number }) => original.id === level.id)) }, before);
@@ -33,7 +47,8 @@ test('MWL préserve le catalogue et les niveaux après recalage des rives sur 12
 
 test('niveaux intégrés : chaussée plate réalisable en tronçons complets de 12 m', () => {
   for (const spec of BUILTIN_SPECS) {
-    assert.equal((spec.x1 - spec.x0) % MATERIALS.road.maxLen, 0, spec.name);
+    // « Le Petit Gué » (id 8) fait 20 m : deux chaussées en voûte, sans tronçon plat
+    if (spec.id !== 8) assert.equal((spec.x1 - spec.x0) % MATERIALS.road.maxLen, 0, spec.name);
     assert.ok(spec.anchors.some((a) => a.x === spec.x0 && a.y === spec.deckY), spec.name);
     assert.ok(spec.anchors.some((a) => a.x === spec.x1 && a.y === spec.deckY), spec.name);
   }
@@ -78,8 +93,11 @@ test('MWL build rejects invalid schema, references and level rules before emitti
 test('MWL content generation is deterministic', () => {
   const output = new URL('../src/generated/content.ts', import.meta.url);
   const before = readFileSync(output, 'utf8');
+  const types = new URL('../src/generated/catalog.ts', import.meta.url);
+  const typesBefore = readFileSync(types, 'utf8');
   execFileSync(process.execPath, ['--import', tsx, builder], { cwd: fileURLToPath(new URL('../', import.meta.url)) });
   assert.equal(readFileSync(output, 'utf8'), before);
+  assert.equal(readFileSync(types, 'utf8'), typesBefore);
 });
 
 
@@ -130,6 +148,8 @@ test('player JSON converts to buildable MWL, preserving geometry, text and solut
 
 test('identifiants de niveaux : stables (les étoiles sauvegardées y sont rattachées) et sous ceux des niveaux personnalisés', () => {
   // Ne jamais renuméroter : la progression des joueurs est stockée par identifiant. Ajouter à la fin, avec un nouvel id < 100.
-  assert.deepEqual(BUILTIN_SPECS.map((level) => level.id), [1, 8, 2, 3, 4, 5, 6, 7, 9]);
+  const ids = BUILTIN_SPECS.map((level) => level.id);
+  assert.deepEqual(ids.slice(0, 9), [1, 8, 2, 3, 4, 5, 6, 7, 9]);
+  assert.deepEqual(ids.slice(9), Array.from({ length: ids.length - 9 }, (_, i) => 10 + i), 'la campagne continue à 10, sans trou');
   assert.ok(BUILTIN_SPECS.every((level) => level.id < 100), 'les niveaux personnalisés commencent à 101');
 });

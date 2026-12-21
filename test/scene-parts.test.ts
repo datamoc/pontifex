@@ -7,7 +7,12 @@ import { beamExists, beamNear, distToSegment, snapPoint } from '../src/structure
 import { isInsideWorld, type LevelSpec } from '../src/level.ts';
 import { BUILTIN_SPECS } from '../src/levels.ts';
 import { accessibleIndexes, isLevelUnlocked, navigationTargets } from '../src/level-navigation.ts';
-import { LEVELS } from './helpers.ts';
+import { BIOMES, GroupBiomes, SCENARIOS_PER_BIOME } from '../src/biomes.ts';
+import { LEVELS, run, build } from './helpers.ts';
+import { reference } from './refs.ts';
+import { GRID_CORE, GRID_HALO, gridVisible, trafficLightState } from '../src/render.ts';
+import { followBass } from '../src/music.ts';
+import { SETTLE, structureCost, type BridgeSim } from '../src/physics.ts';
 
 function memoryStore(initial: Record<string, string> = {}): SettingsStore & { data: Record<string, string> } {
   const data = { ...initial };
@@ -160,4 +165,110 @@ test('navigation : premier, précédent, suivant, dernier ; null quand on y est 
   assert.deepEqual(navigationTargets(accessible, 6), { first: 0, previous: 5, next: null, last: null });
   assert.deepEqual(navigationTargets([0], 0), { first: null, previous: null, next: null, last: null });
   assert.deepEqual(navigationTargets([], 0), { first: null, previous: null, next: null, last: null });
+});
+
+// ---------------------------------------------------------------- biomes par groupes de scénarios
+test('biomes : un seul par groupe de scénarios, mémorisé, différent d’un groupe au suivant', () => {
+  const groups = new GroupBiomes();
+  const levels = SCENARIOS_PER_BIOME * 3;
+  const first = Array.from({ length: levels }, (_, index) => groups.forLevel(index));
+  for (let group = 0; group < 3; group++) {
+    const members = first.slice(group * SCENARIOS_PER_BIOME, (group + 1) * SCENARIOS_PER_BIOME);
+    assert.equal(new Set(members).size, 1, 'les scénarios d’un groupe partagent leur biome');
+  }
+  assert.equal(new Set(first).size, 3, 'trois groupes, trois biomes distincts');
+  assert.deepEqual(Array.from({ length: levels }, (_, index) => groups.forLevel(index)), first, 'revenir sur un scénario retrouve son biome');
+});
+
+test('biomes : le tirage est aléatoire, sans répétition tant qu’il reste des biomes libres', () => {
+  const groups = new GroupBiomes();
+  const seen = new Set(Array.from({ length: BIOMES.length }, (_, group) => groups.forLevel(group * SCENARIOS_PER_BIOME)));
+  assert.equal(seen.size, BIOMES.length);
+  assert.ok(BIOMES.includes(groups.forLevel(BIOMES.length * SCENARIOS_PER_BIOME)), 'au-delà, on réutilise un biome');
+  const picks = new Set(Array.from({ length: 40 }, () => new GroupBiomes().forLevel(0)));
+  assert.ok(picks.size > 1, 'le premier groupe ne reçoit pas toujours le même biome');
+  groups.clear();
+  assert.equal(groups.forLevel(0, () => 0), BIOMES[0], 'clear() redonne la main au tirage');
+});
+
+// ---------------------------------------------------------------- Le Petit Gué : 20 m, une voûte de deux chaussées
+test('Le Petit Gué : 20 m de large, et deux chaussées en voûte, sans rien d’autre, rapportent trois étoiles', () => {
+  const level = LEVELS[1];
+  assert.equal(level.name, 'Le Petit Gué');
+  assert.equal(level.x1 - level.x0, 200, '20 m');
+  const vault = reference(1);
+  assert.deepEqual(vault.beams.map((beam) => beam.mat), ['road', 'road'], 'deux chaussées, rien d’autre');
+  assert.ok(vault.nodes[2].y < level.deckY, 'elles montent : c’est une voûte');
+  const result = run(level, vault);
+  assert.equal(result.status, 'won');
+  assert.equal(result.breaks, 0);
+  const rating = rateAttempt({ won: true, cost: structureCost(vault), budget: level.budget, maxRatio: result.maxRatio });
+  assert.equal(rating.stars, 3, `coût ${Math.round(structureCost(vault))} € sur ${level.budget} €, contrainte ${result.maxRatio.toFixed(2)}`);
+  // une voûte trop plate (1 m de flèche) ne tient pas : la route se tend au lieu de se comprimer
+  const flat = { nodes: [vault.nodes[0], vault.nodes[1], { x: 400, y: level.deckY - 20, fixed: false }], beams: vault.beams };
+  assert.notEqual(run(level, flat).status, 'won');
+  // les triangles de bois sous une chaussée plate valident le niveau, mais sans les trois étoiles : il reste moins de 20 % du budget
+  const triangle = build(level, [[400, 340], [400, 380]], [[0, 2, 'road'], [2, 1, 'road'], [0, 3, 'wood'], [3, 1, 'wood'], [2, 3, 'wood']]);
+  const triResult = run(level, triangle);
+  assert.equal(triResult.status, 'won');
+  const triRating = rateAttempt({ won: true, cost: structureCost(triangle), budget: level.budget, maxRatio: triResult.maxRatio });
+  assert.equal(triRating.stars, 2, 'triangle de bois : validé, mais pas trois étoiles');
+  assert.equal(triRating.budgetOk, false);
+});
+
+// ---------------------------------------------------------------- feu tricolore de départ
+test('feu de départ : rouge à l’arrêt, orange pendant la mise en équilibre, vert quand ça roule', () => {
+  assert.equal(trafficLightState(null), 'red', 'pas de simulation : le véhicule attend');
+  assert.equal(trafficLightState({ time: 0 } as BridgeSim), 'orange');
+  assert.equal(trafficLightState({ time: SETTLE } as BridgeSim), 'orange', 'pile à la fin de l’équilibre');
+  assert.equal(trafficLightState({ time: SETTLE + 0.01 } as BridgeSim), 'green');
+});
+
+test('feu de départ : il reste vert bien après le démarrage', () => {
+  assert.equal(trafficLightState({ time: SETTLE + 100 } as BridgeSim), 'green');
+});
+
+test('feu de départ : le rouge revient quand la simulation est arrêtée', () => {
+  assert.equal(trafficLightState(null), 'red', 'stopSim remet le feu au rouge');
+});
+
+// ---------------------------------------------------------------- pastilles de grille : contraste minimal de 127 par canal
+test('grille : halo blanc et cœur noir, écart >= 127 sur chaque canal quel que soit le fond', () => {
+  const channels = (c: number) => [(c >> 16) & 0xff, (c >> 8) & 0xff, c & 0xff];
+  const halo = channels(GRID_HALO), core = channels(GRID_CORE);
+  // fonds extrêmes + seuils 127/128/129 + saturés + couleurs réelles des biomes
+  const backgrounds = [
+    0x000000, 0xffffff, 0x7f7f7f, 0x808080, 0x818181,
+    0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0x00ffff, 0xff00ff,
+    0xc87850, 0x32647f, 0x87ceeb, 0x1a2332, 0x3b82f6, 0x166534,
+  ];
+  for (const bg of backgrounds) {
+    const b = channels(bg);
+    for (let i = 0; i < 3; i++) {
+      const best = Math.max(Math.abs(halo[i] - b[i]), Math.abs(core[i] - b[i]));
+      assert.ok(best >= 127, `fond #${bg.toString(16)} canal ${i} : écart ${best}`);
+    }
+  }
+});
+
+// ---------------------------------------------------------------- grille masquée pendant l'essai
+test('grille : visible en construction, masquée dès que le véhicule démarre', () => {
+  assert.equal(gridVisible(true, null), true, 'construction avec grille activée');
+  assert.equal(gridVisible(false, null), false, 'construction avec grille désactivée (touche G)');
+  assert.equal(gridVisible(true, {} as BridgeSim), false, 'essai : la grille ne doit pas polluer la vue');
+  assert.equal(gridVisible(false, {} as BridgeSim), false);
+});
+
+// ---------------------------------------------------------------- enveloppe du grave (halo au rythme de la musique)
+test('enveloppe du grave : attaque rapide, relâchement lent, bornée à 0..1', () => {
+  assert.equal(followBass(0, 1), 0.5, 'attaque : moitié du chemin en un pas');
+  assert.equal(followBass(0.5, 1), 0.75);
+  assert.equal(followBass(0.5, 0.5), 0.5, 'stable à la cible');
+  const chute = followBass(1, 0);
+  assert.ok(chute > 0.9 && chute < 1, `relâchement : lent (${chute})`);
+  assert.equal(followBass(0.9, 5), 0.95, 'bornée en haut avant le pas');
+  assert.ok(Math.abs(followBass(0.1, -3) - 0.092) < 1e-9, 'bornée en bas avant le pas');
+  let niveau = 0;
+  for (let i = 0; i < 20; i++) niveau = followBass(niveau, 1);
+  assert.ok(niveau > 0.99, 'converge vers la cible');
 });

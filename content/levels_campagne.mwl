@@ -1,0 +1,1238 @@
+[
+  {
+    "tag": "bridge_level",
+    "id": 10,
+    "label": "10",
+    "name": _("Le Gué des Pêcheurs"),
+    "hint": _("Plus de 30 m de vide, du bois seulement : un seul triangle ne suffit plus, enchaîne plusieurs triangles sous la route."),
+    "budget": 820,
+    "car": "citadine",
+    "x0": 220,
+    "x1": 580,
+    "deckY": 340,
+    "waterY": 480,
+    "materials": "road,wood",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 220,
+        "y": 340
+      },
+      {
+        "tag": "anchor",
+        "x": 580,
+        "y": 340
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 11,
+    "label": "11",
+    "name": _("Le Pont de Planches"),
+    "hint": _("La portée grandit : une poutre cintrée sous le tablier, reliée à lui par des montants et des diagonales, répartit la charge."),
+    "budget": 1400,
+    "car": "citadine",
+    "x0": 160,
+    "x1": 640,
+    "deckY": 340,
+    "waterY": 480,
+    "materials": "road,wood",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 160,
+        "y": 340
+      },
+      {
+        "tag": "anchor",
+        "x": 640,
+        "y": 340
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 12,
+    "label": "12",
+    "name": _("La Passerelle"),
+    "hint": _("Même portée qu’au pont des pêcheurs, mais un jeep plus lourd : renforce les poutres, toujours en bois."),
+    "budget": 1100,
+    "car": "jeep1",
+    "x0": 220,
+    "x1": 580,
+    "deckY": 340,
+    "waterY": 480,
+    "materials": "road,wood",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 220,
+        "y": 340
+      },
+      {
+        "tag": "anchor",
+        "x": 580,
+        "y": 340
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 13,
+    "label": "13",
+    "name": _("Le Pont de Fer"),
+    "hint": _("Nouveau : les falaises offrent des ancrages plus bas. Tends une poutre entre eux sous le tablier et triangule le tout. L’acier résiste mieux que le bois, mais coûte plus cher."),
+    "budget": 1270,
+    "car": "jeep1",
+    "x0": 220,
+    "x1": 580,
+    "deckY": 320,
+    "waterY": 490,
+    "materials": "road,wood,steel",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 220,
+        "y": 320
+      },
+      {
+        "tag": "anchor",
+        "x": 580,
+        "y": 320
+      },
+      {
+        "tag": "anchor",
+        "x": 220,
+        "y": 420
+      },
+      {
+        "tag": "anchor",
+        "x": 580,
+        "y": 420
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 14,
+    "label": "14",
+    "name": _("La Traversée du Fleuve"),
+    "hint": _("Un jeep et près de 50 m de vide : combine acier et bois, l’acier là où l’effort est le plus fort."),
+    "budget": 1830,
+    "car": "jeep1",
+    "x0": 160,
+    "x1": 640,
+    "deckY": 320,
+    "waterY": 490,
+    "materials": "road,wood,steel",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 160,
+        "y": 320
+      },
+      {
+        "tag": "anchor",
+        "x": 640,
+        "y": 320
+      },
+      {
+        "tag": "anchor",
+        "x": 160,
+        "y": 420
+      },
+      {
+        "tag": "anchor",
+        "x": 640,
+        "y": 420
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 15,
+    "label": "15",
+    "name": _("Le Grand Treillis"),
+    "hint": _("Plus de 55 m entre les falaises : le plus long treillis jusqu’ici. Compte tes poutres."),
+    "budget": 2450,
+    "car": "jeep1",
+    "x0": 100,
+    "x1": 700,
+    "deckY": 320,
+    "waterY": 500,
+    "materials": "road,wood,steel",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 100,
+        "y": 320
+      },
+      {
+        "tag": "anchor",
+        "x": 700,
+        "y": 320
+      },
+      {
+        "tag": "anchor",
+        "x": 100,
+        "y": 420
+      },
+      {
+        "tag": "anchor",
+        "x": 700,
+        "y": 420
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 16,
+    "label": "16",
+    "name": _("L’Îlot du Passeur"),
+    "hint": _("Nouveau : un îlot au milieu du canal. Appuie le tablier sur un pilier plutôt que de le porter d’un seul tenant."),
+    "budget": 1430,
+    "car": "jeep1",
+    "x0": 160,
+    "x1": 640,
+    "deckY": 300,
+    "waterY": 510,
+    "materials": "road,wood,steel",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 160,
+        "y": 300
+      },
+      {
+        "tag": "anchor",
+        "x": 640,
+        "y": 300
+      },
+      {
+        "tag": "anchor",
+        "x": 160,
+        "y": 400
+      },
+      {
+        "tag": "anchor",
+        "x": 640,
+        "y": 400
+      },
+      {
+        "tag": "anchor",
+        "x": 400,
+        "y": 480
+      },
+      {
+        "tag": "island",
+        "x": 400,
+        "top": 480
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 17,
+    "label": "17",
+    "name": _("Le Pilier de Pierre"),
+    "hint": _("Le pilier n’est pas au milieu : les deux travées sont inégales, renforce surtout la plus longue."),
+    "budget": 2420,
+    "car": "jeep2",
+    "x0": 100,
+    "x1": 700,
+    "deckY": 300,
+    "waterY": 510,
+    "materials": "road,wood,steel",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 100,
+        "y": 300
+      },
+      {
+        "tag": "anchor",
+        "x": 700,
+        "y": 300
+      },
+      {
+        "tag": "anchor",
+        "x": 100,
+        "y": 400
+      },
+      {
+        "tag": "anchor",
+        "x": 700,
+        "y": 400
+      },
+      {
+        "tag": "anchor",
+        "x": 340,
+        "y": 480
+      },
+      {
+        "tag": "island",
+        "x": 340,
+        "top": 480
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 18,
+    "label": "18",
+    "name": _("Les Trois Travées"),
+    "hint": _("Deux îlots, trois travées : le pont est solide tant que chaque travée l’est."),
+    "budget": 2630,
+    "car": "jeep2",
+    "x0": 100,
+    "x1": 700,
+    "deckY": 300,
+    "waterY": 520,
+    "materials": "road,wood,steel",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 100,
+        "y": 300
+      },
+      {
+        "tag": "anchor",
+        "x": 700,
+        "y": 300
+      },
+      {
+        "tag": "anchor",
+        "x": 100,
+        "y": 400
+      },
+      {
+        "tag": "anchor",
+        "x": 700,
+        "y": 400
+      },
+      {
+        "tag": "anchor",
+        "x": 300,
+        "y": 490
+      },
+      {
+        "tag": "anchor",
+        "x": 500,
+        "y": 490
+      },
+      {
+        "tag": "island",
+        "x": 300,
+        "top": 490
+      },
+      {
+        "tag": "island",
+        "x": 500,
+        "top": 490
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 19,
+    "label": "19",
+    "name": _("Le Voilier"),
+    "hint": _("Nouveau : un voilier arrive de face sous le pont. Sa voile est triangulaire, étroite en haut : le gabarit jaune montre ce qui doit rester libre."),
+    "budget": 620,
+    "car": "jeep1",
+    "x0": 280,
+    "x1": 520,
+    "deckY": 300,
+    "waterY": 440,
+    "materials": "road,wood,steel",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 280,
+        "y": 300
+      },
+      {
+        "tag": "anchor",
+        "x": 520,
+        "y": 300
+      },
+      {
+        "tag": "anchor",
+        "x": 280,
+        "y": 360
+      },
+      {
+        "tag": "anchor",
+        "x": 520,
+        "y": 360
+      },
+      {
+        "tag": "event",
+        "type": "ship",
+        "time": 1,
+        "shipType": "small"
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 20,
+    "label": "20",
+    "name": _("Le Cargo de Nuit"),
+    "hint": _("Le cargo est plus large et plus haut qu’un voilier : laisse un passage libre sous le tablier, au milieu du canal."),
+    "budget": 1230,
+    "car": "jeep1",
+    "x0": 220,
+    "x1": 580,
+    "deckY": 300,
+    "waterY": 440,
+    "materials": "road,wood,steel",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 220,
+        "y": 300
+      },
+      {
+        "tag": "anchor",
+        "x": 580,
+        "y": 300
+      },
+      {
+        "tag": "anchor",
+        "x": 220,
+        "y": 360
+      },
+      {
+        "tag": "anchor",
+        "x": 580,
+        "y": 360
+      },
+      {
+        "tag": "event",
+        "type": "ship",
+        "time": 1,
+        "shipType": "medium"
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 21,
+    "label": "21",
+    "name": _("Le Grand Cargo"),
+    "hint": _("Deux navires se suivent : un voilier d’abord, puis un grand cargo de 18 m de large. Rien ne doit rester dans leur section."),
+    "budget": 1480,
+    "car": "jeep2",
+    "x0": 160,
+    "x1": 640,
+    "deckY": 300,
+    "waterY": 450,
+    "materials": "road,wood,steel",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 160,
+        "y": 300
+      },
+      {
+        "tag": "anchor",
+        "x": 640,
+        "y": 300
+      },
+      {
+        "tag": "event",
+        "type": "ship",
+        "time": 1,
+        "shipType": "small"
+      },
+      {
+        "tag": "event",
+        "type": "ship",
+        "time": 5,
+        "shipType": "large"
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 22,
+    "label": "22",
+    "name": _("Le Pylône Central"),
+    "hint": _("Nouveau : le hauban. Un pylône de 20 m et des câbles fins tirent le tablier vers le haut, mais ne travaillent qu’en traction."),
+    "budget": 950,
+    "car": "jeep1",
+    "x0": 180,
+    "x1": 660,
+    "deckY": 340,
+    "waterY": 510,
+    "materials": "road,wood,steel,cable",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 180,
+        "y": 340
+      },
+      {
+        "tag": "anchor",
+        "x": 660,
+        "y": 340
+      },
+      {
+        "tag": "anchor",
+        "x": 420,
+        "y": 140
+      },
+      {
+        "tag": "tower",
+        "x": 420,
+        "top": 140
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 23,
+    "label": "23",
+    "name": _("Les Deux Pylônes"),
+    "hint": _("Deux pylônes se partagent le tablier : répartis les haubans pour ne pas surcharger le même."),
+    "budget": 1110,
+    "car": "jeep2",
+    "x0": 160,
+    "x1": 640,
+    "deckY": 340,
+    "waterY": 510,
+    "materials": "road,wood,steel,cable",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 160,
+        "y": 340
+      },
+      {
+        "tag": "anchor",
+        "x": 640,
+        "y": 340
+      },
+      {
+        "tag": "anchor",
+        "x": 280,
+        "y": 160
+      },
+      {
+        "tag": "anchor",
+        "x": 520,
+        "y": 160
+      },
+      {
+        "tag": "tower",
+        "x": 280,
+        "top": 160
+      },
+      {
+        "tag": "tower",
+        "x": 520,
+        "top": 160
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 24,
+    "label": "24",
+    "name": _("Le Viaduc des Haubans"),
+    "hint": _("Soixante mètres de vide, deux pylônes : les haubans doivent travailler tous ensemble."),
+    "budget": 1120,
+    "car": "jeep2",
+    "x0": 100,
+    "x1": 700,
+    "deckY": 340,
+    "waterY": 520,
+    "materials": "road,wood,steel,cable",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 100,
+        "y": 340
+      },
+      {
+        "tag": "anchor",
+        "x": 700,
+        "y": 340
+      },
+      {
+        "tag": "anchor",
+        "x": 300,
+        "y": 140
+      },
+      {
+        "tag": "anchor",
+        "x": 500,
+        "y": 140
+      },
+      {
+        "tag": "tower",
+        "x": 300,
+        "top": 140
+      },
+      {
+        "tag": "tower",
+        "x": 500,
+        "top": 140
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 25,
+    "label": "25",
+    "name": _("Le Pont Suspendu"),
+    "hint": _("Nouveau : le pont suspendu. Un câble porteur entre deux pylônes, des suspentes fines jusqu’au tablier : le câble affaissé porte le pont."),
+    "budget": 1310,
+    "car": "jeep1",
+    "x0": 220,
+    "x1": 580,
+    "deckY": 340,
+    "waterY": 500,
+    "materials": "road,wood,steel,rope,cable",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 220,
+        "y": 340
+      },
+      {
+        "tag": "anchor",
+        "x": 580,
+        "y": 340
+      },
+      {
+        "tag": "anchor",
+        "x": 180,
+        "y": 160
+      },
+      {
+        "tag": "anchor",
+        "x": 620,
+        "y": 160
+      },
+      {
+        "tag": "tower",
+        "x": 180,
+        "top": 160
+      },
+      {
+        "tag": "tower",
+        "x": 620,
+        "top": 160
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 26,
+    "label": "26",
+    "name": _("La Grande Suspension"),
+    "hint": _("La portée augmente : plus de suspentes, un câble plus affaissé, et la même règle."),
+    "budget": 1330,
+    "car": "jeep2",
+    "x0": 160,
+    "x1": 640,
+    "deckY": 340,
+    "waterY": 500,
+    "materials": "road,wood,steel,rope,cable",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 160,
+        "y": 340
+      },
+      {
+        "tag": "anchor",
+        "x": 640,
+        "y": 340
+      },
+      {
+        "tag": "anchor",
+        "x": 120,
+        "y": 160
+      },
+      {
+        "tag": "anchor",
+        "x": 680,
+        "y": 160
+      },
+      {
+        "tag": "tower",
+        "x": 120,
+        "top": 160
+      },
+      {
+        "tag": "tower",
+        "x": 680,
+        "top": 160
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 27,
+    "label": "27",
+    "name": _("Le Pont des Géants"),
+    "hint": _("La plus grande suspension à ce jour, avec le jeep le plus lourd : le moindre câble compte."),
+    "budget": 1570,
+    "car": "jeep2",
+    "x0": 100,
+    "x1": 700,
+    "deckY": 340,
+    "waterY": 510,
+    "materials": "road,wood,steel,rope,cable",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 100,
+        "y": 340
+      },
+      {
+        "tag": "anchor",
+        "x": 700,
+        "y": 340
+      },
+      {
+        "tag": "anchor",
+        "x": 60,
+        "y": 160
+      },
+      {
+        "tag": "anchor",
+        "x": 740,
+        "y": 160
+      },
+      {
+        "tag": "tower",
+        "x": 60,
+        "top": 160
+      },
+      {
+        "tag": "tower",
+        "x": 740,
+        "top": 160
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 28,
+    "label": "28",
+    "name": _("L’Archipel"),
+    "hint": _("Trois îlots, quatre travées courtes : un pilier sur chaque îlot, et des choix de matériaux qui se paient."),
+    "budget": 2540,
+    "car": "jeep2",
+    "x0": 100,
+    "x1": 700,
+    "deckY": 280,
+    "waterY": 520,
+    "materials": "road,wood,steel",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 100,
+        "y": 280
+      },
+      {
+        "tag": "anchor",
+        "x": 700,
+        "y": 280
+      },
+      {
+        "tag": "anchor",
+        "x": 100,
+        "y": 380
+      },
+      {
+        "tag": "anchor",
+        "x": 700,
+        "y": 380
+      },
+      {
+        "tag": "anchor",
+        "x": 200,
+        "y": 490
+      },
+      {
+        "tag": "anchor",
+        "x": 400,
+        "y": 490
+      },
+      {
+        "tag": "anchor",
+        "x": 600,
+        "y": 490
+      },
+      {
+        "tag": "island",
+        "x": 200,
+        "top": 490
+      },
+      {
+        "tag": "island",
+        "x": 400,
+        "top": 490
+      },
+      {
+        "tag": "island",
+        "x": 600,
+        "top": 490
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 29,
+    "label": "29",
+    "name": _("Les Piles du Détroit"),
+    "hint": _("Un détroit profond : les piliers sur les îlots sont ta seule chance de tenir le budget."),
+    "budget": 2570,
+    "car": "jeep2",
+    "x0": 100,
+    "x1": 700,
+    "deckY": 280,
+    "waterY": 520,
+    "materials": "road,wood,steel",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 100,
+        "y": 280
+      },
+      {
+        "tag": "anchor",
+        "x": 700,
+        "y": 280
+      },
+      {
+        "tag": "anchor",
+        "x": 100,
+        "y": 400
+      },
+      {
+        "tag": "anchor",
+        "x": 700,
+        "y": 400
+      },
+      {
+        "tag": "anchor",
+        "x": 300,
+        "y": 490
+      },
+      {
+        "tag": "anchor",
+        "x": 500,
+        "y": 490
+      },
+      {
+        "tag": "island",
+        "x": 300,
+        "top": 490
+      },
+      {
+        "tag": "island",
+        "x": 500,
+        "top": 490
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 30,
+    "label": "30",
+    "name": _("Le Pont aux Âmes"),
+    "hint": _("Un seul îlot, décalé : la travée de gauche est courte, celle de droite longue. Équilibre-les."),
+    "budget": 2430,
+    "car": "jeep2",
+    "x0": 100,
+    "x1": 700,
+    "deckY": 300,
+    "waterY": 520,
+    "materials": "road,wood,steel",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 100,
+        "y": 300
+      },
+      {
+        "tag": "anchor",
+        "x": 700,
+        "y": 300
+      },
+      {
+        "tag": "anchor",
+        "x": 100,
+        "y": 400
+      },
+      {
+        "tag": "anchor",
+        "x": 700,
+        "y": 400
+      },
+      {
+        "tag": "anchor",
+        "x": 300,
+        "y": 490
+      },
+      {
+        "tag": "island",
+        "x": 300,
+        "top": 490
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 31,
+    "label": "31",
+    "name": _("Le Chenal Étroit"),
+    "hint": _("Nouveau : un navire dans un chenal. L’îlot occupe le centre : le cargo passe à sa gauche, le gabarit jaune indique où."),
+    "budget": 1150,
+    "car": "jeep1",
+    "x0": 160,
+    "x1": 640,
+    "deckY": 300,
+    "waterY": 440,
+    "materials": "road,wood,steel",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 160,
+        "y": 300
+      },
+      {
+        "tag": "anchor",
+        "x": 640,
+        "y": 300
+      },
+      {
+        "tag": "anchor",
+        "x": 160,
+        "y": 360
+      },
+      {
+        "tag": "anchor",
+        "x": 640,
+        "y": 360
+      },
+      {
+        "tag": "anchor",
+        "x": 400,
+        "y": 410
+      },
+      {
+        "tag": "island",
+        "x": 400,
+        "top": 410
+      },
+      {
+        "tag": "event",
+        "type": "ship",
+        "time": 1,
+        "shipType": "medium",
+        "x": 260
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 32,
+    "label": "32",
+    "name": _("La Double Passe"),
+    "hint": _("Deux chenaux, un navire par chenal, l’un après l’autre. Libère les deux."),
+    "budget": 1170,
+    "car": "jeep2",
+    "x0": 160,
+    "x1": 640,
+    "deckY": 300,
+    "waterY": 440,
+    "materials": "road,wood,steel",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 160,
+        "y": 300
+      },
+      {
+        "tag": "anchor",
+        "x": 640,
+        "y": 300
+      },
+      {
+        "tag": "anchor",
+        "x": 160,
+        "y": 360
+      },
+      {
+        "tag": "anchor",
+        "x": 640,
+        "y": 360
+      },
+      {
+        "tag": "anchor",
+        "x": 400,
+        "y": 410
+      },
+      {
+        "tag": "island",
+        "x": 400,
+        "top": 410
+      },
+      {
+        "tag": "event",
+        "type": "ship",
+        "time": 1,
+        "shipType": "medium",
+        "x": 260
+      },
+      {
+        "tag": "event",
+        "type": "ship",
+        "time": 5,
+        "shipType": "small",
+        "x": 540
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 33,
+    "label": "33",
+    "name": _("Le Goulet"),
+    "hint": _("Un grand cargo emprunte le chenal de droite, un voilier celui de gauche : le tablier est haut pour les laisser passer, ils sont larges, ne prends aucun risque."),
+    "budget": 2680,
+    "car": "jeep2",
+    "x0": 100,
+    "x1": 700,
+    "deckY": 280,
+    "waterY": 450,
+    "materials": "road,wood,steel",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 100,
+        "y": 280
+      },
+      {
+        "tag": "anchor",
+        "x": 700,
+        "y": 280
+      },
+      {
+        "tag": "anchor",
+        "x": 100,
+        "y": 340
+      },
+      {
+        "tag": "anchor",
+        "x": 700,
+        "y": 340
+      },
+      {
+        "tag": "anchor",
+        "x": 340,
+        "y": 420
+      },
+      {
+        "tag": "island",
+        "x": 340,
+        "top": 420
+      },
+      {
+        "tag": "event",
+        "type": "ship",
+        "time": 1,
+        "shipType": "large",
+        "x": 540
+      },
+      {
+        "tag": "event",
+        "type": "ship",
+        "time": 6,
+        "shipType": "small",
+        "x": 220
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 34,
+    "label": "34",
+    "name": _("Le Canal des Îles"),
+    "hint": _("Entre les deux îlots, un cargo passe au milieu. Le budget est serré : chaque poutre compte."),
+    "budget": 1520,
+    "car": "jeep2",
+    "x0": 100,
+    "x1": 700,
+    "deckY": 300,
+    "waterY": 440,
+    "materials": "road,wood,steel",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 100,
+        "y": 300
+      },
+      {
+        "tag": "anchor",
+        "x": 700,
+        "y": 300
+      },
+      {
+        "tag": "anchor",
+        "x": 100,
+        "y": 360
+      },
+      {
+        "tag": "anchor",
+        "x": 700,
+        "y": 360
+      },
+      {
+        "tag": "anchor",
+        "x": 300,
+        "y": 410
+      },
+      {
+        "tag": "anchor",
+        "x": 500,
+        "y": 410
+      },
+      {
+        "tag": "island",
+        "x": 300,
+        "top": 410
+      },
+      {
+        "tag": "island",
+        "x": 500,
+        "top": 410
+      },
+      {
+        "tag": "event",
+        "type": "ship",
+        "time": 1,
+        "shipType": "medium",
+        "x": 400
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 35,
+    "label": "35",
+    "name": _("Le Pont Impérial"),
+    "hint": _("Une suspension au-dessus du canal : le grand cargo passe sous le tablier, les suspentes restent au-dessus de lui."),
+    "budget": 1130,
+    "car": "jeep2",
+    "x0": 160,
+    "x1": 640,
+    "deckY": 340,
+    "waterY": 500,
+    "materials": "road,wood,steel,rope,cable",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 160,
+        "y": 340
+      },
+      {
+        "tag": "anchor",
+        "x": 640,
+        "y": 340
+      },
+      {
+        "tag": "anchor",
+        "x": 120,
+        "y": 160
+      },
+      {
+        "tag": "anchor",
+        "x": 680,
+        "y": 160
+      },
+      {
+        "tag": "tower",
+        "x": 120,
+        "top": 160
+      },
+      {
+        "tag": "tower",
+        "x": 680,
+        "top": 160
+      },
+      {
+        "tag": "event",
+        "type": "ship",
+        "time": 2,
+        "shipType": "large"
+      }
+    ]
+  },
+  {
+    "tag": "bridge_level",
+    "id": 36,
+    "label": "36",
+    "name": _("Le Pont Final"),
+    "hint": _("La plus grande portée, deux navires, un budget serré : le dernier défi."),
+    "budget": 1300,
+    "car": "jeep2",
+    "x0": 100,
+    "x1": 700,
+    "deckY": 340,
+    "waterY": 510,
+    "materials": "road,wood,steel,rope,cable",
+    "children": [
+      {
+        "tag": "anchor",
+        "x": 100,
+        "y": 340
+      },
+      {
+        "tag": "anchor",
+        "x": 700,
+        "y": 340
+      },
+      {
+        "tag": "anchor",
+        "x": 60,
+        "y": 140
+      },
+      {
+        "tag": "anchor",
+        "x": 740,
+        "y": 140
+      },
+      {
+        "tag": "tower",
+        "x": 60,
+        "top": 140
+      },
+      {
+        "tag": "tower",
+        "x": 740,
+        "top": 140
+      },
+      {
+        "tag": "event",
+        "type": "ship",
+        "time": 2,
+        "shipType": "medium"
+      },
+      {
+        "tag": "event",
+        "type": "ship",
+        "time": 6,
+        "shipType": "large"
+      }
+    ]
+  }
+]

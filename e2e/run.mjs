@@ -33,6 +33,7 @@ for (let biome = 0; biome < 9; biome++) {
     const scene = window.__pontifex;
     const random = Math.random;
     try {
+      scene.groupBiomes.clear(); // le biome d’un groupe est tiré une fois : on le redemande
       Math.random = () => (biome + 0.5) / 9;
       scene.loadLevel(3);
     } finally { Math.random = random; }
@@ -106,15 +107,14 @@ await page.screenshot({ path: `${out}/1-niveau1.png` });
 await click('btnTest'); await waitEnd(); await page.screenshot({ path: `${out}/1b-resultat.png` });
 check('niveau 1 réussi', (await sc(() => window.__pontifex.sim.status)) === 'won');
 
-// 1bis. niveau 1bis : poinçon en chaussée + bois, à la souris
+// 1bis. niveau 1bis : deux chaussées en voûte (flèche de 4 m), rien d'autre, à la souris
 await sc(() => { const s = window.__pontifex; s.windows.closeAll(); s.loadLevel(1); });
 await sc(() => window.__pontifex.matButtons.get('road').onClick.dispatch());
-await drag([280, 340], [400, 340]); await drag([400, 340], [520, 340]);
-await sc(() => window.__pontifex.matButtons.get('wood').onClick.dispatch());
-await drag([280, 340], [400, 380]); await drag([400, 380], [520, 340]); await drag([400, 340], [400, 380]);
+await drag([300, 340], [400, 300]); await drag([400, 300], [500, 340]);
 await page.screenshot({ path: `${out}/1c-niveau1bis.png` });
 await click('btnTest'); await waitEnd();
 check('niveau 1bis réussi', (await sc(() => window.__pontifex.sim.status)) === 'won');
+check('niveau 1bis : la voûte seule rapporte trois étoiles', (await sc(() => { const s = window.__pontifex; return s.progress.starsOf(s.level.id); })) === 3);
 
 // 2. niveau 2 : treillis en chaussée + bois, à la souris
 await sc(() => { const s = window.__pontifex; s.windows.closeAll(); s.stopSim(); s.loadLevel(2); });
