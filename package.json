@@ -31,8 +31,8 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@datamoc/mwg": "^0.53.1",
-    "@datamoc/mwg-retro-audio": "^0.7.0",
+    "@datamoc/mwg": "^0.54.1",
+    "@datamoc/mwg-retro-audio": "^0.7.1",
     "pixi.js": "^8.22.0",
     "svg.js": "^2.7.1"
   },

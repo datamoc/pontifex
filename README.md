@@ -1,6 +1,6 @@
 # Pontifex — bridge builder
 
-A 2D bridge construction game built with **MWG** (`@datamoc/mwg` **0.53.1**, PixiJS rendering): a single
+A 2D bridge construction game built with **MWG** (`@datamoc/mwg` **0.54.1**, PixiJS rendering): a single
 HTML file that opens by double-click, offline. **Every graphic is an SVG** drawn for this game (no third-party
 asset): they are compiled into the page, and vehicles are rebuilt from the groups inside their own drawing
 (wheels turn, the bonnet pops open when crushed) — see `assets/README.md`.
@@ -210,7 +210,7 @@ distance actually travelled.
 
 ### MWG and asset weight
 
-The game uses `@datamoc/mwg` 0.53.1. The build selects files with `assetFiles` (`tools/runtime-assets.ts`): drafts
+The game uses `@datamoc/mwg` 0.54.1. The build selects files with `assetFiles` (`tools/runtime-assets.ts`): drafts
 in `assets/garbage/`, the old walk and pedal cycles, and the generator's output are not shipped. `biomes/`, `svg/`
 and `levels/` stay in `UNUSED_DIRECTORIES` even though only the last two exist today: `npm run gen:biomes` writes
 its drafts to `assets/biomes/`, and they must never reach the page. The duplicate drafts that had accumulated in
@@ -220,7 +220,7 @@ tests).
 After `npm run build`, run `npm run assets:report` to produce `e2e/out/assets-report.json` (raw/gzip/brotli weight
 and duplicates for the selected assets).
 
-`@datamoc/mwg-retro-audio` 0.7.0 (historical synths and sound chips) is installed and evaluated but **not
+`@datamoc/mwg-retro-audio` 0.7.1 (historical synths and sound chips) is installed and evaluated but **not
 imported**, so it costs the page nothing: neither `retro:mt32` nor `registerRetroWorkerMidiEngines` appears anywhere
 in `dist/game.js`. Its worker engines do work — `renderMidiToBufferAsync(midi, { synth: 'retro:mt32' })` renders off
 the main thread — but the 1987-89 ROM-less synth timbres do not suit a classical repertoire played with sampled
